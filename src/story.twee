@@ -1,10 +1,952 @@
 :: StoryTitle
-Untitled
+Westcoast Guide
 
 :: StoryData
 {
   "ifid": "9F3B1A7E-6D24-4C80-A2F5-8B17E4D903C6"
 }
 
-:: Start
+:: StoryStylesheet [stylesheet]
+html {
+  background: #382d29;
+}
 
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: linear-gradient(155deg, #382d29 0%, #664239 48%, #9b604b 100%);
+}
+
+tw-story {
+  box-sizing: border-box;
+  display: block;
+  width: min(760px, calc(100% - 32px));
+  min-height: calc(100vh - 64px);
+  margin: 32px auto;
+  padding: 48px clamp(24px, 6vw, 64px);
+  border-top: 5px solid #a55345;
+  background: #f4eddd;
+  color: #302a25;
+  box-shadow: 0 18px 55px rgba(19, 27, 31, 0.32);
+  font: 19px/1.65 Georgia, "Times New Roman", serif;
+}
+
+tw-passage {
+  display: block;
+}
+
+tw-passage h1 {
+  margin: 0 0 0.45em;
+  color: #753b2a;
+  font: 700 clamp(30px, 7vw, 48px)/1.1 Arial, sans-serif;
+  letter-spacing: 0.07em;
+}
+
+tw-passage h2 {
+  margin: 0 0 0.7em;
+  color: #7d4032;
+  font: 700 0.95em/1.3 Arial, sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+tw-link, tw-enchantment, tw-story a {
+  display: inline-block;
+  margin: 0.12em 0;
+  padding: 0.12em 0.55em;
+  border: 1px solid #b98672;
+  border-radius: 3px;
+  background: #fff8ec;
+  color: #8e4234 !important;
+  font-family: Arial, sans-serif;
+  font-size: 0.9em;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+tw-link:hover, tw-enchantment:hover, tw-story a:hover {
+  color: #fff8ec !important;
+  background: #8e4234;
+}
+
+tw-link:focus-visible, tw-story a:focus-visible {
+  outline: 2px solid #90452a;
+  outline-offset: 3px;
+}
+
+tw-sidebar {
+  font-size: 0.8em;
+}
+
+tw-hook[name="inventory"] {
+  display: block;
+  margin-top: 1.2em;
+}
+
+tw-hook[name="inventory"] tw-link {
+  background: #8e4234;
+  color: #fff8ec !important;
+}
+
+tw-hook[name="selected"] {
+  display: block;
+  margin: 1em 0;
+  padding: 0.55em 0.8em;
+  border-left: 4px solid #a55345;
+  background: #ead5c4;
+  font-family: Arial, sans-serif;
+  font-size: 0.85em;
+}
+
+@media (max-width: 600px) {
+  tw-story {
+    width: 100%;
+    min-height: 100vh;
+    margin: 0;
+    padding: 30px 22px 48px;
+    box-shadow: none;
+    font-size: 18px;
+  }
+}
+
+:: Start
+(set: $place to "Road")(set: $item to "")(set: $map to true)(set: $card to true)(set: $wallet to false)(set: $porridge to false)(set: $photo to false)(set: $steak to false)(set: $cap to false)(set: $tool to false)(set: $clue to false)(set: $noteRead to false)(set: $wallSeen to false)(set: $cafeAsked to false)(set: $chuckOut to false)(set: $chuckMet to false)(set: $photoUsed to false)(set: $steakUsed to false)(set: $capUsed to false)(set: $attemptOver to false)(set: $bikeBroken to false)(set: $paid to false)(set: $fixed to false)(set: $roadSeen to false)(set: $bikeSeen to false)(set: $binSeen to false)(set: $chuckInfo to false)(set: $yardBeforeInfoSeen to false)(set: $yardAfterInfoSeen to false)(set: $kristinKnown to false)(set: $kristinGreeted to false)(set: $patronOneGreeted to false)(set: $mechanicGreeted to false)(set: $tiredGreeted to false)(set: $tiredChuckAsked to false)(set: $tiredMoodAsked to false)
+# WESTCOAST GUIDE
+
+Дорога приводит Майкла Пилигрима в Санни-Бей.
+
+[[Начать->Prologue]]
+
+:: Prologue
+Мотоцикл остывает у обочины. Майкл Пилигрим путешествует по следам друзей своего покойного отца Харви Уэста. В Санни-Бей ему рассказали о Чаке Никклзе: тот остался без дома и держится возле кафе «У Фло». Майкл сворачивает с шоссе к кафе.
+
+[[Продолжить->Road]]
+
+:: Road
+(set: $place to "Road")
+## Улица перед кафе
+(if: $roadSeen)[Улица перед кафе. Байк на месте. В остальном ничего не поменялось.]
+(if: not $roadSeen)[Ну вот, приехали. Я наконец-то у «Фло». Обычная забегаловка. Надеюсь, Безумный Бедняга Чак сегодня на месте.](set: $roadSeen to true)
+(display: "Selection")
+[[Осмотреть мотоцикл->Motorcycle]]
+[[Осмотреть вывеску->Sign]]
+[[Осмотреть здание->Building]]
+[[Осмотреть мусорное ведро->StreetBin]]
+[[Войти в кафе->Cafe]]
+[[Пройти на задний двор->Backyard]]
+|inventory>[[[Инвентарь->Inventory]]]
+
+:: Cafe
+(set: $place to "Cafe")
+## Кафе «У Фло»
+В кафе пахнет кофе и горячей едой. (if: $kristinKnown)[Кристин](if: not $kristinKnown)[Официантка] работает в зале. (if: $cap)[За столиками осталось двое посетителей.](if: not $cap)[За столиками сидят трое посетителей.] На стене — фотографии прежних гостей.
+(display: "Selection")
+[[Вернуться на улицу->Road]]
+[[Осмотреться->CafeLook]]
+[[Поговорить с кем-нибудь->CafeTalk]]
+|inventory>[[[Инвентарь->Inventory]]]
+
+:: Backyard
+(set: $place to "Backyard")
+## Задний двор
+Задний двор. Пахнет тут явно не стейками.
+(if: not $chuckInfo and not $yardBeforeInfoSeen)[Хм… Чака здесь вроде бы нет. Может, спросить у местных в кафе? Или осмотреться здесь повнимательнее.
+(set: $yardBeforeInfoSeen to true)]
+(if: $chuckInfo and not $yardAfterInfoSeen and not $chuckOut)[Официантка сказала мне, что Чак живёт вон в том контейнере. И чтобы его выманить, нужно просто поставить кашу у бака и сказать, что принёс обед.
+(set: $yardAfterInfoSeen to true)]
+(if: $chuckOut)[Чак находится рядом с контейнером.]
+(display: "Selection")
+[[Осмотреть кучу мусора->TrashPile]]
+[[Осмотреть контейнер->Container]]
+(if: $chuckOut)[[[Поговорить с Чаком->Chuck]]]
+[[Вернуться на улицу->Road]]
+[[Войти в кафе->Cafe]]
+|inventory>[[[Инвентарь->Inventory]]]
+
+:: Inventory
+## Инвентарь
+
+(if: $map)[Карта-путеводитель — [[осмотреть->InspectMap]] / (link: "выбрать")[(set: $item to "map")(go-to: $place)]
+]
+(if: $card)[Подписанная карточка — [[осмотреть->InspectCard]] / (link: "выбрать")[(set: $item to "card")(go-to: $place)]
+]
+(if: $wallet)[Кошелёк с деньгами — [[осмотреть->InspectWallet]] / (link: "выбрать")[(set: $item to "wallet")(go-to: $place)]
+]
+(if: $porridge)[Каша с потрохами — [[осмотреть->InspectPorridge]] / (link: "выбрать")[(set: $item to "porridge")(go-to: $place)]
+]
+(if: $photo)[Памятная фотография — [[осмотреть->InspectPhoto]] / (link: "выбрать")[(set: $item to "photo")(go-to: $place)]
+]
+(if: $steak)[Стейк с клюквенным соусом — [[осмотреть->InspectSteak]] / (link: "выбрать")[(set: $item to "steak")(go-to: $place)]
+]
+(if: $cap)[Жёлтая бейсбольная кепка — [[осмотреть->InspectCap]] / (link: "выбрать")[(set: $item to "cap")(go-to: $place)]
+]
+(if: $tool)[Инструмент — [[осмотреть->InspectTool]] / (link: "выбрать")[(set: $item to "tool")(go-to: $place)]
+]
+(if: $clue)[Скомканная записка — [[осмотреть->InspectClue]] / (link: "выбрать")[(set: $item to "clue")(go-to: $place)]
+]
+(if: $item is not "")[(link: "Отменить выбор")[(set: $item to "")(go-to: "Inventory")]]
+
+(link-goto: "Вернуться", $place)
+
+:: Selection
+(if: $item is not "")[|selected>[Выбрано: (if: $item is "map")[карта-путеводитель](if: $item is "card")[подписанная карточка](if: $item is "wallet")[кошелёк](if: $item is "porridge")[каша с потрохами](if: $item is "photo")[памятная фотография](if: $item is "steak")[стейк](if: $item is "cap")[жёлтая кепка](if: $item is "tool")[инструмент](if: $item is "clue")[скомканная записка]. Нажмите на объект или персонажа, чтобы применить предмет.
+(link: "Отменить выбор")[(set: $item to "")(go-to: $place)]
+]]
+
+:: StreetBin
+(if: $item is not "")[И зачем мне это делать?]
+(if: $item is "" and not $binSeen)[О да, и правда, мне стоит заглянуть в мусорку. Там ведь и вправду что-то же ес…
+
+[[Продолжить->StreetBinTake]]]
+(if: $item is "" and $binSeen)[Ладно, там теперь остались только гнилые куски пищи, упаковки и недокуренные сигареты. Больше ничего интересного.]
+
+[[Вернуться на улицу->Road]]
+
+:: StreetBinTake
+(set: $binSeen to true)(set: $wallet to true)
+Погоди-ка, это что, кто-то набитый кошелёк выбросил? Вот так пруха! Теперь это моё. Всё-таки почаще нужно заглядывать в мусорки.
+
+//Получен кошелёк с деньгами.//
+
+[[Вернуться на улицу->Road]]
+
+:: Sign
+(if: $item is "")[«У Фло». Просто, типично. Скорее всего, часть лампочек перегорела, так же как в «Забегаловке Мика» у меня дома.]
+(if: $item is not "")[Вряд ли из этого что-нибудь получится.]
+
+[[Вернуться на улицу->Road]]
+
+:: Building
+(if: $item is "")[Их что, как под копирку, не сговариваясь, строить решили? Наверное, там ещё и официантка на роликах еду развозит.]
+(if: $item is not "")[Не думаю, что это здесь пригодится.]
+
+[[Вернуться на улицу->Road]]
+
+:: Motorcycle
+(if: $item is "tool" and $bikeBroken and $tool and not $fixed)[Ну что ж, батёк. Надеюсь, ты хотя бы нормальный байк мне оставил.
+
+Поковырявшись некоторое время в мотоцикле и следуя советам механика, я вроде бы разобрался с проблемой.
+
+Ну, теперь самое интересное. Заведётся или нет?
+(set: $fixed to true)(set: $item to "")]
+(if: $item is "tool" and not $bikeBroken)[Пока Майкл не знает, что нужно чинить.]
+(if: $item is "tool" and $fixed)[Мотоцикл уже исправен.]
+(if: not ($item is "") and not ($item is "tool"))[Нет, это явно не то.]
+(if: $item is "" and $bikeSeen and not $chuckOut and not $attemptOver)[Я пока ещё не нашёл Чака. Рано отсюдова валить.]
+(if: $item is "" and $chuckOut and not $attemptOver)[Не-а, я пока не вправил этому придурку башку. Мне есть чем заняться.]
+(if: $item is "" and not $bikeSeen and not $chuckOut and not $attemptOver)[Железному коню что-то плоховато сегодня. Надеюсь, в окрестностях есть механик. Нужно будет к нему наведаться.
+(set: $bikeSeen to true)]
+(if: $item is "" and $bikeBroken and not $fixed)[На нерабочем байке я далеко не уеду. Нужно найти способ его починить.]
+(if: $item is "" and $attemptOver and not $bikeBroken)[Ну что, железный конь, поехали отсюдова.
+
+Я повернул ключ и попытался завести двигатель.
+
+Байк издал несколько жалких звуков и затих.
+
+(text-colour: #8e4234)[Майкл:] — Да вы, блядь, издеваетесь?!
+
+Повторная попытка ничего не дала.
+
+Отлично. Просто замечательно. Придётся возвращаться к механику.
+(set: $bikeBroken to true)]
+(if: $fixed)[[Запустить двигатель->Finale]]
+
+[[Вернуться на улицу->Road]]
+
+:: CafeLook
+[[Осмотреть кафе->CafeInterior]]
+[[Осмотреть стену с фотографиями->CafeWallIntro]]
+[[Осмотреть людей->CafePeople]]
+[[Осмотреть вывеску с меню->CafeMenuSign]]
+[[Вернуться->Cafe]]
+
+:: CafeInterior
+Американские флаги, чучело быка, пластиковый орёл, фотографии побережья. Обычные украшения таких мест. Вон даже стена с фотографиями людей, которые здесь бывали. Наверное, там есть и фотка с моим отцом, раз это его любимое место.
+
+[[Вернуться->CafeLook]]
+
+:: CafeWallIntro
+На вывеске над фотографиями написано: «Рады будем видеть их снова».
+
+[[Продолжить->CafeWallMiddle]]
+[[Вернуться->CafeLook]]
+
+:: CafeWallMiddle
+Интересно, кто-нибудь из них хоть раз сюда возвращался? Кроме батька, конечно.
+
+[[Продолжить->CafeWall]]
+[[Вернуться->CafeLook]]
+
+:: CafeWall
+(set: $wallSeen to true)
+(if: not $photo)[О, а вот и его фотка. И, я так понимаю, рядом с ним тот самый Чак.]
+(if: $chuckMet and not $photo)[[[Снять фотографию->TakePhoto]]]
+(if: $photo)[Фотка уже у меня.]
+
+[[Вернуться->CafeLook]]
+
+:: TakePhoto
+(set: $photo to true)
+Вот она. Батёк и, судя по всему, Чак. Надеюсь, Кристин не будет против, если я ненадолго её позаимствую.
+
+//Получена памятная фотография.//
+
+[[Вернуться->CafeLook]]
+
+:: CafePeople
+Люди как люди. Похожи на синих воротничков. Официантка, правда, выглядит не к месту со своими ярко-красными крашеными волосами.
+
+[[Вернуться->CafeLook]]
+
+:: CafeMenuSign
+Обычное меню. Обычные вафли и обычная яичница с беконом. Ничего примечательного. Хотя тут готовят стейки. Не уверен, что я видел их в других придорожных кафе. Можно даже соус выбрать.
+
+[[Вернуться->CafeLook]]
+
+:: CafeTalk
+С кем поговорить?
+
+(if: not $kristinKnown)[[[Поговорить с официанткой->Kristin]]]
+(if: $kristinKnown)[[[Поговорить с Кристин->Kristin]]]
+(if: not $cap)[[[Поговорить с человеком в жёлтой кепке->PatronOne]]]
+[[Поговорить с человеком за барным столиком->Mechanic]]
+[[Поговорить с усталым человеком->PatronTwo]]
+[[Вернуться->Cafe]]
+
+:: Kristin
+(if: $item is not "")[Не думаю, что это здесь пригодится.]
+(if: $item is "")[Девушка с ярко-красными крашеными волосами. На вид не сильно старше меня. Интересно, как её вообще занесло в это захолустье?
+
+[[Поговорить->KristinTalk]]
+[[Не мешать->CafeTalk]]]
+(if: $item is not "")[[[Вернуться->CafeTalk]]]
+
+:: KristinTalk
+(if: $kristinGreeted and not $kristinKnown)[(text-colour: #2e5c67)[Официантка:] — Что-нибудь ещё?]
+(if: $kristinGreeted and $kristinKnown)[(text-colour: #2e5c67)[Кристин:] — Ну что, Майкл, чем ещё могу помочь?]
+(if: not $kristinGreeted)[(text-colour: #2e5c67)[Официантка:] — Добро пожаловать к Фло! Что будете заказывать?
+
+(text-colour: #8e4234)[Майкл:] — Пока ничего. Хотел кое-что спросить.
+
+(text-colour: #2e5c67)[Официантка:] — Ну, спрашивайте. Сегодня всё равно особо работы нет.
+(set: $kristinGreeted to true)]
+
+(display: "KristinTopics")
+
+:: KristinTopics
+[[Что это за место?->KristinPlace]]
+[[Не знаете Чака Никклза?->KristinChuck]]
+(if: $wallSeen)[[[Что за фотографии на стене?->KristinPhotos]]]
+(if: $noteRead and $chuckMet and not $steak)[[[Заказать стейк с клюквенным соусом->OrderSteak]]]
+(if: $cafeAsked)[[[Расскажите о своей матери.->KristinOwner]]]
+(if: $cafeAsked and not $kristinKnown)[[[А вас как зовут?->KristinSelf]]]
+[[Уйти->CafeTalk]]
+
+:: KristinPlace
+(set: $cafeAsked to true)
+(text-colour: #8e4234)[Майкл:] — Давно это кафе здесь стоит?
+
+(text-colour: #2e5c67)[Официантка:] — Лет тридцать, наверное. Моя мама открыла его ещё до моего рождения.
+
+(text-colour: #8e4234)[Майкл:] — И всё это время ничего не менялось?
+
+(text-colour: #2e5c67)[Официантка:] — Почему же? Лет пять назад вывеску поменяли.
+
+[[Продолжить->KristinTopics]]
+
+:: KristinOwner
+(text-colour: #8e4234)[Майкл:] — Значит, Фло — ваша мать?
+
+(text-colour: #2e5c67)[Официантка:] — Ага. Вообще её зовут Флоренс, но все зовут её Фло. Она здесь практически всех знает.
+
+(text-colour: #8e4234)[Майкл:] — Наверное, много историй может рассказать.
+
+(text-colour: #2e5c67)[Официантка:] — О, поверьте, если она начнёт, вы отсюда до вечера не уйдёте.
+
+[[Продолжить->KristinTopics]]
+
+:: KristinSelf
+(text-colour: #8e4234)[Майкл:] — А вас как зовут?
+
+(text-colour: #2e5c67)[Официантка:] — Кристин. Но местные обычно зовут меня Кристи. А вас?
+
+(text-colour: #8e4234)[Майкл:] — Майкл.
+
+(text-colour: #2e5c67)[Кристин:] — Приятно познакомиться, Майкл.
+(set: $kristinKnown to true)
+
+[[Продолжить->KristinTopics]]
+
+:: KristinPhotos
+(text-colour: #8e4234)[Майкл:] — А что это за фотографии у вас на стене?
+
+(text-colour: #2e5c67)[Кристин:] — Мама любит фотографировать посетителей. Там постоянные клиенты, победители всяких местных конкурсов и просто люди, которые когда-то сюда заезжали.
+
+(text-colour: #8e4234)[Майкл:] — Кажется, на одной из фотографий мой отец.
+
+(text-colour: #2e5c67)[Кристин:] — Правда? Забавно. Видимо, он тоже любил это место.
+
+[[Продолжить->KristinTopics]]
+
+:: KristinChuck
+(if: not $chuckInfo)[(text-colour: #8e4234)[Майкл:] — Не знаете некоего Чака Никклза? Мне сказали, что он здесь околачивается.
+
+(text-colour: #2e5c67)[Кристин:] — Безумного Беднягу Чака? Ага, знаю. Мама его ещё с молодости помнит.
+
+(text-colour: #8e4234)[Майкл:] — И где мне его найти?
+
+(text-colour: #2e5c67)[Кристин:] — На заднем дворе. Он поселился в старом мусорном контейнере.
+
+[[Продолжить->KristinChuckMore]]]
+(if: $chuckInfo and not $chuckOut)[(text-colour: #2e5c67)[Кристин:] — Поставь кашу возле контейнера и позови его. Должно сработать.
+
+[[Продолжить->KristinTopics]]]
+(if: $chuckInfo and $chuckOut)[(text-colour: #2e5c67)[Кристин:] — Ну как, получилось с ним поговорить?
+
+(text-colour: #8e4234)[Майкл:] — Пока не особо.
+
+[[Продолжить->KristinTopics]]]
+
+:: KristinChuckMore
+(text-colour: #8e4234)[Майкл:] — В контейнере?
+
+(text-colour: #2e5c67)[Кристин:] — Да. После того как его магазин сгорел, он совсем с ума сошёл. Уже лет пять толком ничего не помнит. Иногда даже меня не узнаёт.
+
+(text-colour: #8e4234)[Майкл:] — Охренеть. И как мне с ним поговорить?
+
+(text-colour: #2e5c67)[Кристин:] — Возьми вот эту кашу с потрохами. Поставь возле контейнера и скажи, что принёс обед. Он вылезет.
+
+(text-colour: #8e4234)[Майкл:] — А вы его кормите?
+
+(text-colour: #2e5c67)[Кристин:] — Ну не бросать же его совсем.
+(set: $chuckInfo to true)(set: $porridge to true)
+
+//Получена каша с потрохами.//
+
+[[Продолжить->KristinTopics]]
+
+:: OrderSteak
+(text-colour: #8e4234)[Майкл:] — У вас готовят стейк с клюквенным соусом?
+
+(text-colour: #2e5c67)[Кристин:] — Конечно. Одно из любимых блюд наших старых клиентов.
+
+(text-colour: #8e4234)[Майкл:] — Тогда мне один. С собой.
+
+(text-colour: #2e5c67)[Кристин:] — Сейчас будет.
+
+[[Продолжить->OrderSteakResult]]
+
+:: OrderSteakResult
+(if: $wallet)[(set: $steak to true)
+(text-colour: #2e5c67)[Кристин:] — Вот, держи. Приятного аппетита.
+
+(text-colour: #8e4234)[Майкл:] — Спасибо.
+
+//Получен стейк с клюквенным соусом.//]
+(if: not $wallet)[(text-colour: #8e4234)[Майкл:] — Хотя погодите… Мне ведь ещё нужно чем-то за него заплатить.]
+
+[[Продолжить->KristinTopics]]
+
+:: PatronOne
+(if: $item is "card" and $card and not $cap)[(go-to: "PatronOneTrade")]
+(if: not ($item is "") and not ($item is "card"))[Не думаю, что это здесь пригодится.]
+(if: $item is "")[Мужчина средних лет в жёлтой бейсбольной кепке. Судя по его довольному лицу, жизнь у него сегодня явно лучше моей.
+
+[[Пообщаться->PatronOneTalk]]
+[[Не мешать->CafeTalk]]]
+(if: $item is not "")[[[Вернуться->CafeTalk]]]
+
+:: PatronOneTalk
+(if: not $patronOneGreeted)[(text-colour: #8e4234)[Майкл:] — Добрый день.
+
+(text-colour: #62632c)[Посетитель:] — И тебе не хворать, парень! Проездом?
+
+(text-colour: #8e4234)[Майкл:] — Вроде того.
+
+(text-colour: #62632c)[Посетитель:] — Ну, добро пожаловать в Санни-Бей!
+(set: $patronOneGreeted to true)]
+
+(display: "PatronOneTopics")
+
+:: PatronOneTopics
+[[Вы местный?->PatronOneLocal]]
+[[Знаете Чака?->PatronOneChuck]]
+[[Что за кепка?->CapTalk]]
+[[Уйти->CafeTalk]]
+
+:: PatronOneLocal
+(text-colour: #62632c)[Посетитель:] — Родился здесь, здесь и помру. Хороший городок, если не обращать внимания на то, что здесь нихрена не происходит.
+
+(text-colour: #8e4234)[Майкл:] — Знакомая ситуация.
+
+[[Продолжить->PatronOneTopics]]
+
+:: PatronOneChuck
+(text-colour: #62632c)[Посетитель:] — Никклза? Конечно. Раньше у него был неплохой магазин спортинвентаря. Жаль, что с ним такое случилось.
+
+(text-colour: #8e4234)[Майкл:] — Вы не знаете, где он сейчас?
+
+(text-colour: #62632c)[Посетитель:] — Спроси у официантки. Она лучше знает.
+
+[[Продолжить->PatronOneTopics]]
+
+:: CapTalk
+(text-colour: #8e4234)[Майкл:] — Интересная кепка.
+
+(text-colour: #62632c)[Посетитель:] — О! Это кепка «Солнечных бобров» из того самого победного сезона! Единственного, между прочим.
+
+(text-colour: #8e4234)[Майкл:] — И давно это было?
+
+(text-colour: #62632c)[Посетитель:] — Лет пятнадцать-двадцать назад. С тех пор эти засранцы ничего выиграть не могут.
+
+[[Продолжить->CapTalkEnd]]
+
+:: CapTalkEnd
+(text-colour: #8e4234)[Майкл:] — Преданный вы болельщик.
+
+(text-colour: #62632c)[Посетитель:] — А куда деваться?
+
+[[Продолжить->PatronOneTopics]]
+
+:: PatronOneTrade
+(set: $card to false)(set: $cap to true)(set: $item to "")
+(text-colour: #8e4234)[Майкл:] — Слушайте, а как насчёт обмена? У меня тут есть одна вещица.
+
+(text-colour: #62632c)[Посетитель:] — Погоди-ка… Это автограф Джона Доу?!
+
+(text-colour: #8e4234)[Майкл:] — Ну да. Хотите?
+
+(text-colour: #62632c)[Посетитель:] — Ещё бы! Забирай кепку!
+
+[[Продолжить->PatronOneTradeEnd]]
+
+:: PatronOneTradeEnd
+(text-colour: #8e4234)[Майкл:] — Договорились.
+
+(text-colour: #62632c)[Посетитель:] — Ну, парень, ты мне сегодня день сделал. Пойду похвастаюсь приятелям!
+
+Посетитель покидает кафе.
+
+//Получена жёлтая кепка «Солнечных бобров».//
+
+[[Вернуться->CafeTalk]]
+
+:: PatronTwo
+(if: $item is "")[Этот парень чуть старше меня. Отсюда чую, что он явно не в духе. Видимо, он портовый рабочий, который после ночной смены решил зайти поесть.
+
+[[Пообщаться->PatronTwoTalk]]
+[[Не мешать->CafeTalk]]]
+(if: $item is not "")[И зачем мне это делать?
+[[Вернуться к посетителям->CafeTalk]]]
+
+:: PatronTwoTalk
+(if: not $tiredGreeted)[(text-colour: #8e4234)[Майкл:] — Приветствую, приятель.
+
+(text-colour: #62632c)[Посетитель:] — Чувак, я тебя знаю?
+
+(text-colour: #8e4234)[Майкл:] — Нет, но…
+
+(text-colour: #62632c)[Посетитель:] — Тогда не мешай.
+(set: $tiredGreeted to true)]
+
+(if: not $tiredChuckAsked)[[[Ты знаешь Чака?->PatronTwoChuck]]]
+(if: not $tiredMoodAsked)[[[Что ты такой хмурый?->PatronTwoMood]]]
+[[Уйти->CafeTalk]]
+
+:: PatronTwoChuck
+(set: $tiredChuckAsked to true)
+(text-colour: #8e4234)[Майкл:] — Слушай, я отвяну от тебя, но только скажи мне: ты не знаешь некоего Безумного Чака?
+
+(text-colour: #62632c)[Посетитель:] — Бомжа? Спроси у Кристи, она его кормит.
+
+(text-colour: #8e4234)[Майкл:] — Кристи — это…
+
+(text-colour: #62632c)[Посетитель:] — Официантка. Теперь давай, шуруй и не мешай мне.
+
+[[Продолжить->PatronTwoTalk]]
+
+:: PatronTwoMood
+(set: $tiredMoodAsked to true)
+(text-colour: #8e4234)[Майкл:] — А чё ты такой хмурый?
+
+//Он поднимает голову, и я вижу его лицо: тяжёлый взгляд, синяки под глазами и уголки рта, опущенные словно под тяжестью накопившейся усталости.//
+
+(text-colour: #62632c)[Посетитель:] — Парень, ты пахал три ночи подряд по двенадцать часов? Нет? Ну и чё ты до меня докапываешься?
+
+[[Продолжить->PatronTwoTalk]]
+
+:: Mechanic
+(if: $item is "wallet" and $bikeBroken and $wallet and not $paid)[(go-to: "MechanicPay")]
+(if: not ($item is "") and not ($item is "wallet"))[Не думаю, что это здесь пригодится.]
+(if: $item is "wallet" and not $bikeBroken)[Сейчас платить за ремонт рано.]
+(if: $item is "")[Мужчина в рабочей одежде. Руки перепачканы чем-то похожим на машинное масло. Может, мне сегодня всё-таки повезло?
+
+[[Пообщаться->MechanicTalk]]
+[[Не мешать->CafeTalk]]]
+(if: $item is not "")[[[Вернуться->CafeTalk]]]
+
+:: MechanicTalk
+(if: $mechanicGreeted)[(text-colour: #3d4f70)[Механик:] — Ну что, парень, чего ещё?]
+(if: not $mechanicGreeted)[(text-colour: #8e4234)[Майкл:] — Здравствуйте.
+
+(text-colour: #3d4f70)[Механик:] — Здорово. Чего хотел?
+(set: $mechanicGreeted to true)]
+
+(display: "MechanicTopics")
+
+:: MechanicTopics
+[[Вы случайно не механик?->MechanicBike]]
+[[Знаете Чака?->MechanicChuck]]
+(if: $bikeBroken and not $fixed)[[[Мотоцикл не заводится->MechanicBroken]]]
+[[Уйти->CafeTalk]]
+
+:: MechanicBike
+(text-colour: #8e4234)[Майкл:] — Вы случайно не механик?
+
+(text-colour: #3d4f70)[Механик:] — Механик. А что?
+
+(text-colour: #8e4234)[Майкл:] — У меня с байком что-то не то. Звуки странные, вибрации, да и дымит он сильнее обычного.
+
+(text-colour: #3d4f70)[Механик:] — Заезжай ко мне в мастерскую попозже. Посмотрю, что с твоим железным конём.
+
+(text-colour: #8e4234)[Майкл:] — Хорошо, спасибо.
+
+[[Продолжить->MechanicTopics]]
+
+:: MechanicChuck
+(text-colour: #8e4234)[Майкл:] — Вы Чака Никклза знаете?
+
+(text-colour: #3d4f70)[Механик:] — Кто ж его тут не знает? Раньше нормальным мужиком был. Сейчас сам видишь, во что превратился.
+
+(text-colour: #8e4234)[Майкл:] — Понятно.
+
+[[Продолжить->MechanicTopics]]
+
+:: MechanicBroken
+(if: not $paid)[(text-colour: #8e4234)[Майкл:] — Слушайте, мой байк совсем заглох. Даже завести его не могу.
+
+(text-colour: #3d4f70)[Механик:] — А я ведь говорил заехать в мастерскую.
+
+(text-colour: #8e4234)[Майкл:] — Да я теперь до неё не доеду. Может, поможете?
+
+(text-colour: #3d4f70)[Механик:] — Парень, у меня обед. Да и бесплатно я не работаю.
+
+(text-colour: #8e4234)[Майкл:] — Понятно…]
+(if: $paid)[(text-colour: #8e4234)[Майкл:] — Так что мне делать с байком?
+
+(text-colour: #3d4f70)[Механик:] — Возвращайся к мотоциклу и попробуй разобраться с инструментами. Если повезёт, ещё сегодня отсюда уедешь.]
+
+[[Продолжить->MechanicTopics]]
+
+:: MechanicPay
+(set: $wallet to false)(set: $tool to true)(set: $paid to true)(set: $item to "")
+(text-colour: #8e4234)[Майкл:] — А если так?
+
+(text-colour: #3d4f70)[Механик:] — Ну, это уже другой разговор. Но обедать я всё равно не закончил.
+
+(text-colour: #8e4234)[Майкл:] — И что мне делать?
+
+[[Продолжить->MechanicPayEnd]]
+
+:: MechanicPayEnd
+(text-colour: #3d4f70)[Механик:] — Держи инструменты. Судя по тому, что ты рассказал, ничего особо сложного там быть не должно. Попробуй сам. Если не получится — подходи, подскажу.
+
+(text-colour: #8e4234)[Майкл:] — Ладно. Спасибо.
+
+//Получен инструмент.//
+
+[[Продолжить->MechanicTopics]]
+
+:: TrashPile
+(if: $item is "" and $binSeen)[Ну ладно, всё-таки не во всякий мусор же я буду лезть.]
+(if: $item is "" and not $binSeen)[Ага, ещё чего.]
+(if: $item is not "")[И зачем мне это делать?]
+
+[[Вернуться во двор->Backyard]]
+
+:: Container
+(if: $item is "" and $chuckOut)[Крышка контейнера открыта. Чак теперь рядом, а не внутри.]
+(if: $item is "porridge" and $porridge and not $chuckOut)[(text-colour: #8e4234)[Майкл:] — Ча-а-ак! Обед принесли!
+
+В контейнере послышалось какое-то копошение.
+
+Крышка медленно приподнялась, и оттуда вылез потрёпанный мужчина. Он схватил миску и принялся жадно есть.
+
+(text-colour: #8e4234)[Майкл:] — Ну, хотя бы выманить его получилось.
+(set: $porridge to false)(set: $chuckOut to true)(set: $item to "")]
+(if: $item is "porridge" and $chuckOut)[Чак уже вышел из контейнера.]
+(if: not ($item is "") and not ($item is "porridge"))[Вряд ли из этого что-нибудь получится.]
+(if: $item is "" and not $chuckOut and $chuckInfo and $porridge)[Ча-а-ак, выходи! А, точно, сначала нужно поставить кашу.]
+(if: $item is "" and not $chuckOut and not ($chuckInfo and $porridge) and $binSeen)[Ну, наверное, тут тоже будет что-то важное. Однако лезть туда мне что-то не хочется.]
+(if: $item is "" and not $chuckOut and not ($chuckInfo and $porridge) and not $binSeen)[Лезть туда я точно не буду.]
+(if: $chuckOut)[[Поговорить с Чаком->Chuck]]
+
+[[Вернуться во двор->Backyard]]
+
+:: Chuck
+(if: not $chuckMet and $item is "")[Грязная одежда, растрёпанные волосы, неухоженная борода. Трудно поверить, что когда-то этот человек владел собственным магазином.
+
+[[Пообщаться->ChuckFirst]]]
+(if: not $chuckMet and not ($item is ""))[Сначала надо с ним поговорить.]
+(if: $chuckMet and $item is "" and not $attemptOver)[(if: $photoUsed or $steakUsed or $capUsed)[Кажется, это что-то ему напоминает. Нужно попробовать ещё.](else:)[Может, какая-нибудь вещь из прошлого поможет ему вправить башку.]]
+(if: $attemptOver and $item is "")[Похоже, больше я ничего не добьюсь. Пора ехать дальше.]
+(if: $chuckMet and $item is "photo" and $photo and not $photoUsed)[(go-to: "MemoryPhoto")]
+(if: $chuckMet and $item is "steak" and $steak and not $steakUsed)[(go-to: "MemorySteak")]
+(if: $chuckMet and $item is "cap" and $cap and not $capUsed)[(go-to: "MemoryCap")]
+(if: $chuckMet and $item is "photo" and $photoUsed)[Он уже видел эту фотографию.]
+(if: $chuckMet and $item is "steak" and $steakUsed)[Стейк уже вызвал воспоминание.]
+(if: $chuckMet and $item is "cap" and $capUsed)[Кепка уже вызвала воспоминание.]
+(if: $chuckMet and not ($item is "") and not ($item is "photo") and not ($item is "steak") and not ($item is "cap"))[Нет, это явно не то.]
+
+[[Вернуться во двор->Backyard]]
+
+:: ChuckFirst
+(text-colour: #8e4234)[Майкл:] — Чак Никклз?
+
+(text-colour: #6d3e59)[Чак:] — А?! Чего?! Кто?!
+
+(text-colour: #8e4234)[Майкл:] — Меня зовут Майкл. Я хотел поговорить с вами о Харви Уэсте.
+
+(text-colour: #6d3e59)[Чак:] — Чего тебе надо?! Ничего у меня нет! Всё сгорело!
+
+(text-colour: #8e4234)[Майкл:] — Да не нужны мне ваши вещи. Я просто…
+
+[[Продолжить->ChuckFirstMore]]
+
+:: ChuckFirstMore
+Чак внезапно замолкает. Его взгляд останавливается на моей куртке.
+
+(text-colour: #6d3e59)[Чак:] — Уэст?..
+
+(text-colour: #8e4234)[Майкл:] — Нет, Пилигрим. Майкл Пилигрим. Я его сын.
+
+(text-colour: #6d3e59)[Чак:] — Кто?! Чего тебе надо?! Уходи!
+
+//Куртка батька явно ему что-то напомнила. Значит, не всё ещё потеряно. Может, какая-нибудь вещь из прошлого поможет ему вправить башку.//
+
+(if: $wallSeen)[//Точно! Та фотография в кафе. Нужно попробовать ему её показать.//](else:)[//Раз это было любимое кафе батька, может, там осталась какая-нибудь фотография на память.//]
+(if: $noteRead)[//Надо перечитать записку на карте. Может, я что-то упустил.//](else:)[//Надо ещё прочитать записку на карте. Может, батёк там что-нибудь полезное написал.//]
+(set: $chuckMet to true)
+
+[[Вернуться во двор->Backyard]]
+
+:: MemoryPhoto
+(set: $photoUsed to true)(set: $item to "")
+(text-colour: #8e4234)[Майкл:] — Чак, посмотрите сюда. Узнаёте кого-нибудь?
+
+Чак берёт фотографию и некоторое время молча разглядывает её.
+
+(text-colour: #6d3e59)[Чак:] — Знакомые… Знакомые лица…
+
+[[Продолжить->MemoryPhotoEnd]]
+
+:: MemoryPhotoEnd
+(text-colour: #8e4234)[Майкл:] — Это вы. И Харви.
+
+(text-colour: #6d3e59)[Чак:] — Харви…
+
+Чак продолжает рассматривать фотографию.
+
+[[Продолжить->MemoryAfter]]
+
+:: MemorySteak
+(set: $steakUsed to true)(set: $item to "")
+(text-colour: #8e4234)[Майкл:] — Чак, я вам кое-что принёс. Стейк с клюквенным соусом.
+
+Чак принюхивается, а затем принимается есть.
+
+(text-colour: #6d3e59)[Чак:] — Клюква… Фло… Вкусно…
+
+[[Продолжить->MemorySteakEnd]]
+
+:: MemorySteakEnd
+(text-colour: #8e4234)[Майкл:] — Вы ведь раньше здесь часто ели?
+
+(text-colour: #6d3e59)[Чак:] — Часто… Да…
+
+[[Продолжить->MemoryAfter]]
+
+:: MemoryCap
+(set: $capUsed to true)(set: $item to "")
+(text-colour: #8e4234)[Майкл:] — Чак, смотрите, что у меня есть.
+
+Чак забирает кепку и рассматривает эмблему.
+
+(text-colour: #6d3e59)[Чак:] — Бобры… Солнечные бобры…
+
+[[Продолжить->MemoryCapEnd]]
+
+:: MemoryCapEnd
+(text-colour: #8e4234)[Майкл:] — Помните тот сезон, когда они выиграли?
+
+(text-colour: #6d3e59)[Чак:] — Выиграли… Эти засранцы выиграли!
+
+На его лице впервые появляется улыбка.
+
+[[Продолжить->MemoryAfter]]
+
+:: MemoryAfter
+(if: $photoUsed and $steakUsed and $capUsed)[(go-to: "Failure")]
+//Кажется, это что-то ему напоминает. Нужно попробовать ещё.//
+
+[[Вернуться во двор->Backyard]]
+
+:: Failure
+(set: $attemptOver to true)
+(text-colour: #8e4234)[Майкл:] — Чак, ну же. Харви Уэст. Вы ведь помните его?
+
+(text-colour: #6d3e59)[Чак:] — Харви… Мы… Вместе…
+
+(text-colour: #8e4234)[Майкл:] — Да! Что вы помните?
+
+(text-colour: #6d3e59)[Чак:] — Мы тогда… Мы…
+
+[[Продолжить->FailureEnd]]
+
+:: FailureEnd
+Чак внезапно замолкает. Улыбка исчезает с его лица.
+
+(text-colour: #6d3e59)[Чак:] — А?! Чего тебе надо?! Уходи! Оставь меня!
+
+(text-colour: #8e4234)[Майкл:] — Чак…
+
+(text-colour: #6d3e59)[Чак:] — УХОДИ!
+
+//Чёрт. А ведь я уже начал надеяться, что получится. Ладно. Видимо, придётся уезжать ни с чем.//
+
+[[Вернуться к мотоциклу->Road]]
+
+:: InspectMap
+(set: $noteRead to true)
+Карта моего отца с заметками о маршруте по западному побережью и отметками о его любимых местах.
+
+Про Санни-Бей он написал следующее:
+
+«Санни-Бей. Здесь живёт мой старый приятель Чак Никклз. Каждый сезон мы с ним гоняли на байках до границы округа, а потом ходили на матчи наших любимых неудачников — „Солнечных бобров“.
+
+Правда, однажды эти засранцы всё-таки выиграли. В тот день мы отправились к Фло отмечать победу. Лучший стейк с клюквенным соусом, который я когда-либо ел».
+
+[[Вернуться в инвентарь->Inventory]]
+
+:: InspectCard
+Карточка с автографом бейсболиста Джона Доу. Её мне дал владелец мотеля со словами: «Может, пригодится». Не увлекаюсь бейсболом, но в целом вещица неплохая.
+[[Вернуться в инвентарь->Inventory]]
+
+:: InspectWallet
+(if: not $steak)[Кошелёк, который кто-то выбросил в мусорку. Внутри ещё есть деньги. Не знаю, кто настолько богат, чтобы выбрасывать их, но жаловаться не буду.]
+(if: $steak)[Денег стало меньше, но кое-что ещё осталось.]
+[[Вернуться в инвентарь->Inventory]]
+
+:: InspectPorridge
+Каша с потрохами, которую мне дала Кристин. Выглядит не особо аппетитно. Чаку, видимо, нравится.
+[[Вернуться в инвентарь->Inventory]]
+
+:: InspectPhoto
+Старая фотография победителей конкурса по поеданию стейков. На ней батёк и его приятель Чак. Оба выглядят вполне довольными жизнью.
+[[Вернуться в инвентарь->Inventory]]
+
+:: InspectSteak
+Стейк из кафе «У Фло». Пахнет действительно неплохо. Тут батёк не соврал.
+[[Вернуться в инвентарь->Inventory]]
+
+:: InspectCap
+Жёлтая кепка «Солнечных бобров», выпущенная в их победный сезон. Надеюсь, Чаку она что-нибудь напомнит.
+[[Вернуться в инвентарь->Inventory]]
+
+:: InspectTool
+Набор инструментов, который мне одолжил механик. Надеюсь, моих познаний хватит, чтобы не доломать байк окончательно.
+[[Вернуться в инвентарь->Inventory]]
+
+:: InspectClue
+Старая скомканная записка, которую Чак хранил все эти годы.
+
+На ней написано: «К рассвету».
+[[Вернуться в инвентарь->Inventory]]
+
+:: Finale
+Я повернул ключ и нажал на кнопку стартера.
+
+Раздался знакомый рёв двигателя.
+
+(text-colour: #8e4234)[Майкл:] — Наконец-то!
+
+Я уже собирался уезжать, как вдруг услышал чей-то голос.
+
+(text-colour: #6d3e59)[Чак:] — Уэст?
+
+[[Продолжить->FinaleTalk]]
+
+:: FinaleTalk
+Я обернулся. Передо мной стоял Чак.
+
+(text-colour: #8e4234)[Майкл:] — Нет, его сын.
+
+(text-colour: #6d3e59)[Чак:] — Майки?
+
+(text-colour: #8e4234)[Майкл:] — Ты всё-таки что-то вспомнил?
+
+(text-colour: #6d3e59)[Чак:] — Этот рёв… Именно им он всегда меня будил, когда подъезжал к моему дому. Я садился на свой байк, и вместе мы катались до границы округа, а потом возвращались к кафе «У Фло»…
+
+[[Продолжить->FinaleLoss]]
+
+:: FinaleLoss
+(text-colour: #6d3e59)[Чак:] — Господи, как же ты вырос. А где Харви? Он тоже приехал?
+
+(text-colour: #8e4234)[Майкл:] — Нет, Чак. Его больше нет.
+
+Чак некоторое время молчит.
+
+(text-colour: #6d3e59)[Чак:] — Вот оно как… Чёрт…
+
+[[Продолжить->FinaleNote]]
+
+:: FinaleNote
+(text-colour: #6d3e59)[Чак:] — Погоди. У меня ведь для тебя кое-что есть.
+
+Чак роется в карманах и достаёт старую скомканную записку.
+
+(text-colour: #6d3e59)[Чак:] — Твой отец просил передать тебе это, если ты когда-нибудь приедешь.
+
+(text-colour: #8e4234)[Майкл:] — Ты всё это время её хранил?
+
+(text-colour: #6d3e59)[Чак:] — Видимо, да.
+(set: $clue to true)
+
+//Получена скомканная записка.//
+
+[[Продолжить->FinaleRead]]
+
+:: FinaleRead
+Я развернул записку. На ней было написано всего два слова:
+
+«К рассвету».
+
+[[Продолжить->FinaleGoodbye]]
+
+:: FinaleGoodbye
+(text-colour: #8e4234)[Майкл:] — Спасибо, Чак.
+
+(text-colour: #6d3e59)[Чак:] — Береги себя, Майки. И байк береги.
+
+(text-colour: #8e4234)[Майкл:] — Постараюсь.
+
+[[Продолжить->Epilogue]]
+
+:: Epilogue
+Я вновь выехал на трассу, оставив Санни-Бей позади.
+
+Ещё одно место на карте. Ещё одна часть кодовой фразы. Ещё один человек, который, кажется, знал моего отца лучше, чем я сам.
+
+Что ж, батёк. Посмотрим, куда ты меня заведёшь дальше.
+
+[[Продолжить->EndScreen]]
+
+:: EndScreen
+# WESTCOAST GUIDE
+
+Путешествие продолжается…
+
+Спасибо за прохождение!
+
+[[Вернуться в главное меню->Start]]
