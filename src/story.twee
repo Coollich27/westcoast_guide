@@ -79,6 +79,7 @@ body {
 }
 
 #ui-bar {
+  display: none;
   top: 0;
   left: 0;
   width: 100px;
@@ -160,6 +161,277 @@ body {
   }
 }
 
+body.scene-mode {
+  overflow: hidden;
+  background: #17191c;
+}
+
+body.scene-mode #story,
+body.scene-mode #ui-bar.stowed ~ #story {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #17191c;
+  box-shadow: none;
+}
+
+body.scene-mode #passages,
+body.scene-mode .passage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.game-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #17191c;
+}
+
+.scene-stage {
+  position: absolute;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: top left;
+  overflow: hidden;
+  background-size: 100% 100%;
+}
+
+.scene-object {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.scene-object img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.scene-object.is-hovered img,
+.scene-object:focus-visible img {
+  filter: drop-shadow(0 0 8px #fff5a2) drop-shadow(0 0 15px #e4a241);
+}
+
+.scene-object.is-disabled {
+  cursor: default;
+  filter: grayscale(1);
+}
+
+.scene-tooltip {
+  position: absolute;
+  z-index: 20;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: rgba(25, 20, 17, 0.88);
+  color: #fff8ec;
+  font: 700 24px/1.2 Arial, sans-serif;
+  pointer-events: none;
+}
+
+.scene-overlay {
+  position: absolute;
+  z-index: 30;
+  box-sizing: border-box;
+  color: #fff8ec;
+  font-family: Arial, sans-serif;
+}
+
+.scene-title {
+  top: 28px;
+  left: 36px;
+  font-size: 26px;
+  font-weight: 700;
+  text-shadow: 0 2px 6px #17191c;
+}
+
+.scene-inventory {
+  top: 24px;
+  right: 32px;
+}
+
+body.scene-mode #story .scene-inventory a {
+  padding: 12px 20px;
+  font-size: 22px;
+}
+
+.scene-selection {
+  top: 84px;
+  left: 32px;
+  max-width: 640px;
+}
+
+.scene-selection #selected {
+  margin: 0;
+  color: #302a25;
+  font-size: 18px;
+}
+
+.scene-message {
+  right: 36px;
+  bottom: 28px;
+  left: 36px;
+  padding: 18px 26px;
+  border: 1px solid #b98672;
+  border-radius: 8px;
+  background: rgba(27, 21, 19, 0.9);
+  font: 26px/1.4 Georgia, "Times New Roman", serif;
+}
+
+.scene-message:empty,
+.scene-message[hidden],
+.scene-tooltip[hidden] {
+  display: none;
+}
+
+:: StoryJavaScript [script]
+window.WestcoastScenes = {
+  Road: {
+    background: 'assets/road/background.svg',
+    objects: [
+      { id: 'road-building', name: 'Осмотреть здание', image: 'assets/road/building.svg', x: 550, y: 145, width: 1110, height: 655, hitPolygon: [[0,.19],[.12,0],[.88,0],[1,.19],[1,1],[0,1]], action: { type: 'inspect', passage: 'Building' } },
+      { id: 'road-motorcycle', name: 'Осмотреть мотоцикл', image: 'assets/road/motorcycle.svg', x: 115, y: 665, width: 610, height: 325, hitPolygon: [[.04,.8],[.08,.48],[.3,.24],[.48,.2],[.52,.05],[.7,.05],[.8,.26],[.95,.5],[.98,.8],[.85,1],[.73,1],[.65,.8],[.35,.8],[.27,1],[.1,1]], action: { type: 'inspect', passage: 'Motorcycle' } },
+      { id: 'road-bin', name: 'Осмотреть мусорное ведро', image: 'assets/road/bin.svg', x: 1500, y: 710, width: 190, height: 205, hitPolygon: [[.06,.1],[.94,.1],[.94,.24],[.84,.24],[.78,.98],[.22,.98],[.16,.24],[.06,.24]], action: { type: 'inspect', passage: 'StreetBin' } },
+      { id: 'road-sign', name: 'Осмотреть вывеску', image: 'assets/road/sign.svg', x: 860, y: 105, width: 470, height: 175, hitPolygon: [[.06,.1],[.94,.1],[.94,.86],[.06,.86]], action: { type: 'inspect', passage: 'Sign' } },
+      { id: 'road-door', name: 'Войти в кафе', image: 'assets/road/door.svg', x: 1195, y: 390, width: 280, height: 420, hitPolygon: [[.05,0],[.95,0],[.95,1],[.05,1]], action: { type: 'travel', passage: 'Cafe' } },
+      { id: 'road-backyard', name: 'Пройти на задний двор', image: 'assets/road/backyard.svg', x: 1680, y: 380, width: 190, height: 390, hitPolygon: [[.15,.05],[.86,.05],[.86,.95],[.15,.95]], action: { type: 'travel', passage: 'Backyard' } }
+    ]
+  }
+};
+
+(function () {
+  const W = 1920, H = 1080;
+  const inside = (points, x, y) => {
+    let hit = false;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const a = points[i], b = points[j];
+      if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) hit = !hit;
+    }
+    return hit;
+  };
+
+  function render(root, scene) {
+    const stage = document.createElement('div');
+    stage.className = 'scene-stage';
+    stage.style.backgroundImage = `url("${scene.background}")`;
+    root.prepend(stage);
+    stage.append(...root.querySelectorAll(':scope > .scene-overlay'));
+    const tooltip = document.createElement('div');
+    tooltip.className = 'scene-tooltip';
+    tooltip.hidden = true;
+    stage.append(tooltip);
+    const objects = scene.objects.filter(o => !o.visible || o.visible(State.variables)).map(o => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'scene-object';
+      button.id = o.id;
+      button.setAttribute('aria-label', o.name);
+      button.style.cssText = `left:${o.x}px;top:${o.y}px;width:${o.width}px;height:${o.height}px`;
+      const img = document.createElement('img');
+      img.src = o.image;
+      img.alt = '';
+      button.append(img);
+      stage.append(button);
+      const entry = { ...o, button, img, enabled: !o.enabled || o.enabled(State.variables) };
+      if (!entry.enabled) button.classList.add('is-disabled');
+      button.addEventListener('keydown', ev => {
+        if ((ev.key === 'Enter' || ev.key === ' ') && entry.enabled) {
+          ev.preventDefault();
+          Engine.play(entry.action.passage);
+        }
+      });
+      return entry;
+    });
+    function resize() {
+      const scale = Math.min(root.clientWidth / W, root.clientHeight / H);
+      stage.style.transform = `scale(${scale})`;
+      stage.style.left = `${(root.clientWidth - W * scale) / 2}px`;
+      stage.style.top = `${(root.clientHeight - H * scale) / 2}px`;
+    }
+    const observer = new ResizeObserver(resize);
+    observer.observe(root);
+    resize();
+    $(document).one(':passageinit', () => observer.disconnect());
+
+    function pick(ev) {
+      const rect = stage.getBoundingClientRect();
+      const x = (ev.clientX - rect.left) * W / rect.width;
+      const y = (ev.clientY - rect.top) * H / rect.height;
+      for (let i = objects.length - 1; i >= 0; i--) {
+        const o = objects[i], u = (x - o.x) / o.width, v = (y - o.y) / o.height;
+        if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+        if (o.hitPolygon && !inside(o.hitPolygon, u, v)) continue;
+        if (o.img.complete && o.img.naturalWidth && o.alphaReadable !== false) {
+          try {
+            if (!o.alphaCanvas) {
+              o.alphaCanvas = document.createElement('canvas');
+              o.alphaCanvas.width = o.img.naturalWidth;
+              o.alphaCanvas.height = o.img.naturalHeight;
+              o.alphaCanvas.getContext('2d', { willReadFrequently: true }).drawImage(o.img, 0, 0);
+            }
+            const canvas = o.alphaCanvas;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (ctx.getImageData(Math.min(canvas.width - 1, Math.floor(u * canvas.width)), Math.min(canvas.height - 1, Math.floor(v * canvas.height)), 1, 1).data[3] < 24) continue;
+          } catch (_) { o.alphaReadable = false; /* Local file URLs may block canvas sampling. */ }
+        }
+        return { object: o, x, y };
+      }
+      return null;
+    }
+    let hovered = null;
+    stage.addEventListener('mousemove', ev => {
+      const hit = ev.target.closest('.scene-overlay') ? null : pick(ev);
+      const next = hit && hit.object.enabled ? hit.object : null;
+      if (hovered !== next) {
+        if (hovered) hovered.button.classList.remove('is-hovered');
+        hovered = next;
+        if (hovered) hovered.button.classList.add('is-hovered');
+      }
+      tooltip.hidden = !hovered;
+      if (hovered) {
+        tooltip.textContent = hovered.name;
+        tooltip.style.left = `${Math.min(W - 380, hit.x + 22)}px`;
+        tooltip.style.top = `${Math.min(H - 85, hit.y + 22)}px`;
+      }
+    });
+    stage.addEventListener('mouseleave', () => {
+      if (hovered) hovered.button.classList.remove('is-hovered');
+      hovered = null;
+      tooltip.hidden = true;
+    });
+    stage.addEventListener('click', ev => {
+      if (ev.target.closest('.scene-overlay')) return;
+      const hit = pick(ev);
+      if (hit && hit.object.enabled) Engine.play(hit.object.action.passage);
+    });
+  }
+
+  $(document).on(':passagedisplay', () => {
+    const root = document.querySelector('.game-scene');
+    document.body.classList.toggle('scene-mode', !!root);
+    if (!root) return;
+    const scene = window.WestcoastScenes[root.dataset.scene];
+    if (!scene) return;
+    render(root, scene);
+    const message = root.querySelector('.scene-message');
+    if (message) message.hidden = !message.textContent.trim();
+  });
+})();
+
 :: Start
 <<set $place = "Road">><<set $item = "">><<set $map = true>><<set $card = true>><<set $wallet = false>><<set $porridge = false>><<set $photo = false>><<set $steak = false>><<set $cap = false>><<set $tool = false>><<set $clue = false>><<set $noteRead = false>><<set $wallSeen = false>><<set $cafeAsked = false>><<set $chuckOut = false>><<set $chuckMet = false>><<set $photoUsed = false>><<set $steakUsed = false>><<set $capUsed = false>><<set $attemptOver = false>><<set $bikeBroken = false>><<set $paid = false>><<set $fixed = false>><<set $roadSeen = false>><<set $bikeSeen = false>><<set $binSeen = false>><<set $chuckInfo = false>><<set $yardBeforeInfoSeen = false>><<set $yardAfterInfoSeen = false>><<set $kristinKnown = false>><<set $kristinGreeted = false>><<set $patronOneGreeted = false>><<set $capOriginKnown = false>><<set $mechanicGreeted = false>><<set $mechanicProfessionKnown = false>><<set $tiredGreeted = false>><<set $tiredChuckAsked = false>><<set $tiredMoodAsked = false>>
 В этой игре вы играете за Майкла Пилигрима — молодого парня, которому недавно исполнилось 18 лет.
@@ -199,17 +471,13 @@ body {
 
 :: Road
 <<set $place = "Road">>
-<h2>Улица перед кафе</h2>
-<<if $roadSeen>>Улица перед кафе. Байк на месте. В остальном ничего не поменялось.<</if>>
-<<if ! $roadSeen>>Ну вот, приехали. Я наконец-то у «Фло». Обычная забегаловка. Надеюсь, Безумный Бедняга Чак сегодня на месте.<</if>><<set $roadSeen = true>>
-<<include "Selection">>
-[[Осмотреть мотоцикл->Motorcycle]]
-[[Осмотреть вывеску->Sign]]
-[[Осмотреть здание->Building]]
-[[Осмотреть мусорное ведро->StreetBin]]
-[[Войти в кафе->Cafe]]
-[[Пройти на задний двор->Backyard]]
-<div id="inventory">[[Инвентарь->Inventory]]</div>
+<div class="game-scene" data-scene="Road">
+  <div class="scene-overlay scene-title">Улица перед кафе</div>
+  <div class="scene-overlay scene-inventory">[[Инвентарь->Inventory]]</div>
+  <div class="scene-overlay scene-selection"><<include "Selection">></div>
+  <div class="scene-overlay scene-message"><<if $roadSeen>>Улица перед кафе. Байк на месте. В остальном ничего не поменялось.<</if>><<if ! $roadSeen>>Ну вот, приехали. Я наконец-то у «Фло». Обычная забегаловка. Надеюсь, Безумный Бедняга Чак сегодня на месте.<</if>></div>
+</div>
+<<set $roadSeen = true>>
 
 :: Cafe
 <<set $place = "Cafe">>
