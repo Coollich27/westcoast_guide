@@ -311,15 +311,34 @@ body.scene-mode #story .scene-inventory a {
 
 .scene-message button:disabled { opacity: .35; cursor: default; }
 
-.scene-message.is-conversation { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; }
+.scene-message.is-conversation {
+  display: grid;
+  grid-template: 82px minmax(0, 1fr) 34px / 48px minmax(0, 1fr) 48px;
+  box-sizing: border-box;
+  height: 324px;
+  gap: 12px 20px;
+  align-items: start;
+}
+.scene-message.is-conversation .scene-speech { grid-area: 1 / 2; height: 100%; }
+.scene-message.is-conversation > button:first-child { grid-area: 1 / 1; }
+.scene-message.is-conversation > button:nth-of-type(2) { grid-area: 1 / 3; }
+.scene-speech, .scene-choices {
+  min-width: 0;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
 .scene-message[hidden] { display: none; }
 .scene-speaker { display: block; color: #f3c28e; font: bold 24px Arial, sans-serif; }
-.scene-choices { grid-column: 2; display: grid; gap: 8px; max-height: 255px; overflow-y: auto; }
+.scene-choices { grid-column: 2; display: grid; gap: 8px; max-height: 255px; }
+.scene-message.is-conversation .scene-choices { grid-area: 2 / 2; max-height: 100%; align-content: start; }
 .scene-choices button, .scene-history button, .scene-message .scene-history-toggle {
   width: auto; height: auto; padding: 8px 14px; font: 22px/1.3 Arial, sans-serif;
 }
-.scene-choices button { text-align: left; }
+.scene-choices button { text-align: left; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .scene-history-toggle { grid-column: 2; justify-self: end; }
+.scene-message.is-conversation .scene-history-toggle { grid-area: 3 / 2; padding-block: 3px; }
 .scene-choices button.is-used { background: #d3cfca; color: #4a4643; }
 .scene-portraits { position: absolute; inset: 0; z-index: 25; pointer-events: none; }
 .scene-portraits[hidden], .scene-choices[hidden], .scene-history[hidden], .scene-history-toggle[hidden],
@@ -328,6 +347,9 @@ body.scene-mode #story .scene-inventory a {
 .scene-portraits img:first-child { left: 36px; }
 .scene-portraits img:last-child { right: 36px; }
 .scene-portraits img.is-speaking { filter: none; }
+.scene-world { position: absolute; inset: 0; background-size: 100% 100%; }
+.has-conversation .scene-world { filter: blur(5px); }
+.has-conversation .scene-object.is-npc { visibility: hidden; }
 .scene-history {
   position: absolute; z-index: 40; inset: 12% 18%; overflow: auto; overscroll-behavior: contain;
   padding: 28px; color: #fff8ec; background: #251d19; border: 1px solid #b98672;
@@ -403,7 +425,7 @@ window.WestcoastScenes = {
       cafeObject('bobby', v => v.patronOneGreeted ? 'Поговорить с Бобби' : 'Поговорить с человеком в жёлтой кепке', 'travel', 'PatronOne', 335, 495, 200, 300, 'bobby', v => !v.cap),
       cafeObject('tired', 'Поговорить с усталым человеком', 'travel', 'PatronTwo', 595, 430, 180, 260, 'tired'),
       cafeObject('mechanic', v => v.mechanicGreeted ? 'Поговорить с Игорем' : 'Поговорить с человеком за барным столиком', 'travel', 'Mechanic', 1145, 380, 185, 280, 'mechanic'),
-      cafeObject('kristin', v => v.kristinKnown ? 'Поговорить с Кристин' : 'Поговорить с официанткой', 'inspect', 'Kristin', 1390, 420, 190, 335, 'kristin')
+      cafeObject('kristin', v => v.kristinKnown ? 'Поговорить с Кристин' : 'Поговорить с официанткой', 'npc', 'KristinTalk', 1390, 420, 190, 335, 'kristin')
     ]
   }
 };
@@ -458,17 +480,21 @@ function scenePassage(name) {
   function render(root, scene) {
     const stage = document.createElement('div');
     stage.className = 'scene-stage';
-    stage.style.backgroundImage = `url("${scene.background}")`;
     root.prepend(stage);
+    const world = document.createElement('div');
+    world.className = 'scene-world';
+    if (scene.background) world.style.backgroundImage = `url("${scene.background}")`;
+    stage.append(world);
     stage.append(...root.querySelectorAll(':scope > .scene-overlay'));
     const tooltip = document.createElement('div');
     tooltip.className = 'scene-tooltip';
     tooltip.hidden = true;
     stage.append(tooltip);
-    const objects = scene.objects.filter(o => !o.visible || o.visible(State.variables)).map(o => {
+    const objects = (scene.objects || []).map(o => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'scene-object';
+      if (o.action.type === 'npc') button.classList.add('is-npc');
       button.id = o.id;
       button.setAttribute('aria-label', typeof o.name === 'function' ? o.name(State.variables) : o.name);
       button.style.cssText = `left:${o.x}px;top:${o.y}px;width:${o.width}px;height:${o.height}px`;
@@ -476,8 +502,8 @@ function scenePassage(name) {
       img.src = o.image;
       img.alt = '';
       button.append(img);
-      stage.append(button);
-      const entry = { ...o, button, img, enabled: !o.enabled || o.enabled(State.variables) };
+      world.append(button);
+      const entry = { ...o, button, img, available: o.enabled, enabled: !o.enabled || o.enabled(State.variables) };
       if (!entry.enabled) button.classList.add('is-disabled');
       button.addEventListener('keydown', ev => {
         if ((ev.key === 'Enter' || ev.key === ' ') && entry.enabled && !busy()) {
@@ -499,6 +525,7 @@ function scenePassage(name) {
     const speaker = document.createElement('strong');
     speaker.className = 'scene-speaker';
     const speech = document.createElement('div');
+    speech.className = 'scene-speech';
     speech.setAttribute('aria-live', 'polite');
     speech.append(speaker, line);
     const choices = document.createElement('div');
@@ -542,6 +569,7 @@ function scenePassage(name) {
       }
       if (step.html) line.innerHTML = step.html;
       else line.textContent = step.text;
+      speech.scrollTop = 0;
       speaker.textContent = conversation ? (step.speaker || '') : '';
       michael.classList.toggle('is-speaking', step.speaker === 'Майкл');
       partner.classList.toggle('is-speaking', Boolean(step.speaker && step.speaker !== 'Майкл'));
@@ -558,6 +586,15 @@ function scenePassage(name) {
       sequence = { ...result, applied: new Set() };
       show(0);
     }
+    function refreshObjects() {
+      for (const o of objects) {
+        o.button.hidden = Boolean(o.visible && !o.visible(State.variables));
+        o.enabled = !o.button.hidden && (!o.available || o.available(State.variables));
+        o.button.classList.toggle('is-disabled', !o.enabled);
+        if (typeof o.name === 'function') o.button.setAttribute('aria-label', o.name(State.variables));
+      }
+    }
+    refreshObjects();
     function endInteraction() {
       sequence = null;
       conversation = null;
@@ -565,9 +602,7 @@ function scenePassage(name) {
       root.classList.remove('has-dialogue', 'has-conversation');
       message.classList.remove('is-conversation');
       next.disabled = false;
-      for (const o of objects) {
-        if (typeof o.name === 'function') o.button.setAttribute('aria-label', o.name(State.variables));
-      }
+      refreshObjects();
     }
     function openChoices(options) {
       choices.replaceChildren();
@@ -585,8 +620,8 @@ function scenePassage(name) {
           if (!history.hidden) return;
           choices.hidden = true;
           next.disabled = false;
-          if (conversation && option.passage === conversation.end) {
-            start({ steps: [{ speaker: 'Майкл', text: option.text }], onEnd: endInteraction });
+          if (conversation && option.text === 'Уйти' && option.passage === conversation.end) {
+            endInteraction();
           } else {
             if (conversation) {
               const used = State.variables.sceneDialogueUsed ??= {};
@@ -649,6 +684,7 @@ function scenePassage(name) {
       if (action.type === 'travel') Engine.play(action.passage);
       else if (action.type === 'sequence') start(action.run(State.variables));
       else if (action.type === 'inspect') playScenePassage(action.passage);
+      else if (action.type === 'npc') playScenePassage(action.passage);
     }
     back.addEventListener('click', () => { if (sequence && history.hidden && index > 0) show(index - 1); });
     next.addEventListener('click', forward);
@@ -702,6 +738,7 @@ function scenePassage(name) {
       const y = (ev.clientY - rect.top) * H / rect.height;
       for (let i = objects.length - 1; i >= 0; i--) {
         const o = objects[i], u = (x - o.x) / o.width, v = (y - o.y) / o.height;
+        if (o.button.hidden) continue;
         if (u < 0 || u > 1 || v < 0 || v > 1) continue;
         if (o.hitPolygon && !inside(o.hitPolygon, u, v)) continue;
         if (o.img.complete && o.img.naturalWidth && o.alphaReadable !== false) {
@@ -742,7 +779,8 @@ function scenePassage(name) {
       tooltip.hidden = true;
     });
     stage.addEventListener('click', ev => {
-      if (busy() || ev.target.closest('.scene-overlay, .scene-history')) return;
+      if (ev.target.closest('.scene-overlay, .scene-history')) return;
+      if (busy()) { forward(); return; }
       const hit = pick(ev);
       if (hit) activate(hit.object);
     });
@@ -801,7 +839,7 @@ function scenePassage(name) {
   <div class="scene-overlay scene-title">Улица перед кафе</div>
   <div class="scene-overlay scene-inventory">[[Инвентарь->Inventory]]</div>
   <div class="scene-overlay scene-selection"><<include "Selection">></div>
-  <div class="scene-overlay scene-message"><<if $roadSeen>>Улица перед кафе. Байк на месте. В остальном ничего не поменялось.<</if>><<if ! $roadSeen>>Ну вот, приехали. Я наконец-то у «Фло». Обычная забегаловка. Надеюсь, Безумный Бедняга Чак сегодня на месте.<</if>></div>
+  <div class="scene-overlay scene-message"><<if ! $roadSeen>>Ну вот, приехали. Я наконец-то у «Фло». Обычная забегаловка. Надеюсь, Безумный Бедняга Чак сегодня на месте.<</if>></div>
 </div>
 <<set $roadSeen = true>>
 
@@ -812,9 +850,10 @@ function scenePassage(name) {
 <div class="scene-overlay scene-inventory">[[Инвентарь->Inventory]]</div>
 <div class="scene-overlay scene-selection"><<include "Selection">></div>
 <div class="scene-overlay scene-message">
-В кафе пахнет кофе и горячей едой. <<if $kristinKnown>>Кристин<</if>><<if ! $kristinKnown>>Официантка<</if>> работает в зале. <<if $cap>>За столиками осталось двое посетителей.<</if>><<if ! $cap>>За столиками сидят трое посетителей.<</if>> На стене — фотографии прежних гостей.
+<<if ! $cafeSeen>>В кафе пахнет кофе и горячей едой. <<if $kristinKnown>>Кристин<</if>><<if ! $kristinKnown>>Официантка<</if>> работает в зале. <<if $cap>>За столиками осталось двое посетителей.<</if>><<if ! $cap>>За столиками сидят трое посетителей.<</if>> На стене — фотографии прежних гостей.<</if>>
 </div>
 </div>
+<<set $cafeSeen = true>>
 
 :: Backyard
 <<set $place = "Backyard">>
