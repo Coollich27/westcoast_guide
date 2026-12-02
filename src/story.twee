@@ -3,7 +3,10 @@ Westcoast Guide
 
 :: StoryData
 {
-  "ifid": "9F3B1A7E-6D24-4C80-A2F5-8B17E4D903C6"
+  "ifid": "9F3B1A7E-6D24-4C80-A2F5-8B17E4D903C6",
+  "format": "SugarCube",
+  "format-version": "2.37.3",
+  "start": "Start"
 }
 
 :: StoryStylesheet [stylesheet]
@@ -17,7 +20,7 @@ body {
   background: linear-gradient(155deg, #382d29 0%, #664239 48%, #9b604b 100%);
 }
 
-tw-story {
+#story {
   box-sizing: border-box;
   display: block;
   width: min(760px, calc(100% - 32px));
@@ -31,18 +34,18 @@ tw-story {
   font: 19px/1.65 Georgia, "Times New Roman", serif;
 }
 
-tw-passage {
+.passage {
   display: block;
 }
 
-tw-passage h1 {
+.passage h1 {
   margin: 0 0 0.45em;
   color: #753b2a;
   font: 700 clamp(30px, 7vw, 48px)/1.1 Arial, sans-serif;
   letter-spacing: 0.07em;
 }
 
-tw-passage h2 {
+.passage h2 {
   margin: 0 0 0.7em;
   color: #7d4032;
   font: 700 0.95em/1.3 Arial, sans-serif;
@@ -50,7 +53,7 @@ tw-passage h2 {
   text-transform: uppercase;
 }
 
-tw-link, tw-enchantment, tw-story a {
+#story a {
   display: inline-block;
   margin: 0.12em 0;
   padding: 0.12em 0.55em;
@@ -65,31 +68,74 @@ tw-link, tw-enchantment, tw-story a {
   cursor: pointer;
 }
 
-tw-link:hover, tw-enchantment:hover, tw-story a:hover {
+#story a:hover {
   color: #fff8ec !important;
   background: #8e4234;
 }
 
-tw-link:focus-visible, tw-story a:focus-visible {
+#story a:focus-visible {
   outline: 2px solid #90452a;
   outline-offset: 3px;
 }
 
-tw-sidebar {
-  font-size: 0.8em;
+#ui-bar {
+  top: 0;
+  left: 0;
+  width: 100px;
+  height: 40px;
+  border: 0;
+  background: transparent;
 }
 
-tw-hook[name="inventory"] {
+#ui-bar.stowed {
+  left: 0;
+  width: 100px;
+}
+
+#ui-bar-tray {
+  position: static;
+}
+
+#ui-bar-toggle, #ui-bar-body {
+  display: none;
+}
+
+#ui-bar-history {
+  display: flex;
+  visibility: visible;
+  width: auto;
+}
+
+#ui-bar.stowed #ui-bar-history {
+  display: flex;
+  visibility: visible;
+}
+
+#ui-bar-history button {
+  border: 1px solid #b98672;
+  background: #fff8ec;
+  color: #8e4234;
+}
+
+#ui-bar.stowed ~ #story {
+  margin-left: auto;
+}
+
+#passages {
+  max-width: none;
+}
+
+#inventory {
   display: block;
   margin-top: 1.2em;
 }
 
-tw-hook[name="inventory"] tw-link {
+#inventory a {
   background: #8e4234;
   color: #fff8ec !important;
 }
 
-tw-hook[name="selected"] {
+#selected {
   display: block;
   margin: 1em 0;
   padding: 0.55em 0.8em;
@@ -100,7 +146,7 @@ tw-hook[name="selected"] {
 }
 
 @media (max-width: 600px) {
-  tw-story {
+  #story {
     width: 100%;
     min-height: 100vh;
     margin: 0;
@@ -108,10 +154,14 @@ tw-hook[name="selected"] {
     box-shadow: none;
     font-size: 18px;
   }
+
+  #ui-bar.stowed ~ #story {
+    margin-left: 0;
+  }
 }
 
 :: Start
-(set: $place to "Road")(set: $item to "")(set: $map to true)(set: $card to true)(set: $wallet to false)(set: $porridge to false)(set: $photo to false)(set: $steak to false)(set: $cap to false)(set: $tool to false)(set: $clue to false)(set: $noteRead to false)(set: $wallSeen to false)(set: $cafeAsked to false)(set: $chuckOut to false)(set: $chuckMet to false)(set: $photoUsed to false)(set: $steakUsed to false)(set: $capUsed to false)(set: $attemptOver to false)(set: $bikeBroken to false)(set: $paid to false)(set: $fixed to false)(set: $roadSeen to false)(set: $bikeSeen to false)(set: $binSeen to false)(set: $chuckInfo to false)(set: $yardBeforeInfoSeen to false)(set: $yardAfterInfoSeen to false)(set: $kristinKnown to false)(set: $kristinGreeted to false)(set: $patronOneGreeted to false)(set: $capOriginKnown to false)(set: $mechanicGreeted to false)(set: $mechanicProfessionKnown to false)(set: $tiredGreeted to false)(set: $tiredChuckAsked to false)(set: $tiredMoodAsked to false)
+<<set $place = "Road">><<set $item = "">><<set $map = true>><<set $card = true>><<set $wallet = false>><<set $porridge = false>><<set $photo = false>><<set $steak = false>><<set $cap = false>><<set $tool = false>><<set $clue = false>><<set $noteRead = false>><<set $wallSeen = false>><<set $cafeAsked = false>><<set $chuckOut = false>><<set $chuckMet = false>><<set $photoUsed = false>><<set $steakUsed = false>><<set $capUsed = false>><<set $attemptOver = false>><<set $bikeBroken = false>><<set $paid = false>><<set $fixed = false>><<set $roadSeen = false>><<set $bikeSeen = false>><<set $binSeen = false>><<set $chuckInfo = false>><<set $yardBeforeInfoSeen = false>><<set $yardAfterInfoSeen = false>><<set $kristinKnown = false>><<set $kristinGreeted = false>><<set $patronOneGreeted = false>><<set $capOriginKnown = false>><<set $mechanicGreeted = false>><<set $mechanicProfessionKnown = false>><<set $tiredGreeted = false>><<set $tiredChuckAsked = false>><<set $tiredMoodAsked = false>>
 В этой игре вы играете за Майкла Пилигрима — молодого парня, которому недавно исполнилось 18 лет.
 
 Незадолго до начала событий игры Майкл неожиданно узнал, что давно исчезнувший из его жизни отец завещал ему мотоцикл, чёрную кожаную куртку и карту-путеводитель по западному побережью Америки.
@@ -148,87 +198,87 @@ tw-hook[name="selected"] {
 [[Продолжить->Road]]
 
 :: Road
-(set: $place to "Road")
-## Улица перед кафе
-(if: $roadSeen)[Улица перед кафе. Байк на месте. В остальном ничего не поменялось.]
-(if: not $roadSeen)[Ну вот, приехали. Я наконец-то у «Фло». Обычная забегаловка. Надеюсь, Безумный Бедняга Чак сегодня на месте.](set: $roadSeen to true)
-(display: "Selection")
+<<set $place = "Road">>
+<h2>Улица перед кафе</h2>
+<<if $roadSeen>>Улица перед кафе. Байк на месте. В остальном ничего не поменялось.<</if>>
+<<if ! $roadSeen>>Ну вот, приехали. Я наконец-то у «Фло». Обычная забегаловка. Надеюсь, Безумный Бедняга Чак сегодня на месте.<</if>><<set $roadSeen = true>>
+<<include "Selection">>
 [[Осмотреть мотоцикл->Motorcycle]]
 [[Осмотреть вывеску->Sign]]
 [[Осмотреть здание->Building]]
 [[Осмотреть мусорное ведро->StreetBin]]
 [[Войти в кафе->Cafe]]
 [[Пройти на задний двор->Backyard]]
-|inventory>[[[Инвентарь->Inventory]]]
+<div id="inventory">[[Инвентарь->Inventory]]</div>
 
 :: Cafe
-(set: $place to "Cafe")
-## Кафе «У Фло»
-В кафе пахнет кофе и горячей едой. (if: $kristinKnown)[Кристин](if: not $kristinKnown)[Официантка] работает в зале. (if: $cap)[За столиками осталось двое посетителей.](if: not $cap)[За столиками сидят трое посетителей.] На стене — фотографии прежних гостей.
-(display: "Selection")
+<<set $place = "Cafe">>
+<h2>Кафе «У Фло»</h2>
+В кафе пахнет кофе и горячей едой. <<if $kristinKnown>>Кристин<</if>><<if ! $kristinKnown>>Официантка<</if>> работает в зале. <<if $cap>>За столиками осталось двое посетителей.<</if>><<if ! $cap>>За столиками сидят трое посетителей.<</if>> На стене — фотографии прежних гостей.
+<<include "Selection">>
 [[Вернуться на улицу->Road]]
 [[Осмотреться->CafeLook]]
 [[Поговорить с кем-нибудь->CafeTalk]]
-|inventory>[[[Инвентарь->Inventory]]]
+<div id="inventory">[[Инвентарь->Inventory]]</div>
 
 :: Backyard
-(set: $place to "Backyard")
-## Задний двор
+<<set $place = "Backyard">>
+<h2>Задний двор</h2>
 Задний двор. Пахнет тут явно не стейками.
-(if: not $chuckInfo and not $yardBeforeInfoSeen)[Хм… Чака здесь вроде бы нет. Может, спросить у местных в кафе? Или осмотреться здесь повнимательнее.
-(set: $yardBeforeInfoSeen to true)]
-(if: $chuckInfo and not $yardAfterInfoSeen and not $chuckOut)[Официантка сказала мне, что Чак живёт вон в том контейнере. И чтобы его выманить, нужно просто поставить кашу у бака и сказать, что принёс обед.
-(set: $yardAfterInfoSeen to true)]
-(if: $chuckOut)[Чак находится рядом с контейнером.]
-(display: "Selection")
+<<if ! $chuckInfo && ! $yardBeforeInfoSeen>>Хм… Чака здесь вроде бы нет. Может, спросить у местных в кафе? Или осмотреться здесь повнимательнее.
+<<set $yardBeforeInfoSeen = true>><</if>>
+<<if $chuckInfo && ! $yardAfterInfoSeen && ! $chuckOut>>Официантка сказала мне, что Чак живёт вон в том контейнере. И чтобы его выманить, нужно просто поставить кашу у бака и сказать, что принёс обед.
+<<set $yardAfterInfoSeen = true>><</if>>
+<<if $chuckOut>>Чак находится рядом с контейнером.<</if>>
+<<include "Selection">>
 [[Осмотреть кучу мусора->TrashPile]]
 [[Осмотреть контейнер->Container]]
-(if: $chuckOut)[[[Поговорить с Чаком->Chuck]]]
+<<if $chuckOut>>[[Поговорить с Чаком->Chuck]]<</if>>
 [[Вернуться на улицу->Road]]
 [[Войти в кафе->Cafe]]
-|inventory>[[[Инвентарь->Inventory]]]
+<div id="inventory">[[Инвентарь->Inventory]]</div>
 
 :: Inventory
-## Инвентарь
+<h2>Инвентарь</h2>
 
-(if: $map)[Карта-путеводитель — [[осмотреть->InspectMap]] / (link: "выбрать")[(set: $item to "map")(go-to: $place)]
-]
-(if: $card)[Подписанная карточка — [[осмотреть->InspectCard]] / (link: "выбрать")[(set: $item to "card")(go-to: $place)]
-]
-(if: $wallet)[Кошелёк с деньгами — [[осмотреть->InspectWallet]] / (link: "выбрать")[(set: $item to "wallet")(go-to: $place)]
-]
-(if: $porridge)[Каша с потрохами — [[осмотреть->InspectPorridge]] / (link: "выбрать")[(set: $item to "porridge")(go-to: $place)]
-]
-(if: $photo)[Памятная фотография — [[осмотреть->InspectPhoto]] / (link: "выбрать")[(set: $item to "photo")(go-to: $place)]
-]
-(if: $steak)[Стейк с клюквенным соусом — [[осмотреть->InspectSteak]] / (link: "выбрать")[(set: $item to "steak")(go-to: $place)]
-]
-(if: $cap)[Жёлтая бейсбольная кепка — [[осмотреть->InspectCap]] / (link: "выбрать")[(set: $item to "cap")(go-to: $place)]
-]
-(if: $tool)[Инструмент — [[осмотреть->InspectTool]] / (link: "выбрать")[(set: $item to "tool")(go-to: $place)]
-]
-(if: $clue)[Скомканная записка — [[осмотреть->InspectClue]] / (link: "выбрать")[(set: $item to "clue")(go-to: $place)]
-]
-(if: $item is not "")[(link: "Отменить выбор")[(set: $item to "")(go-to: "Inventory")]]
+<<if $map>>Карта-путеводитель — [[осмотреть->InspectMap]] / <<link "выбрать">><<set $item = "map">><<goto $place>><</link>>
+<</if>>
+<<if $card>>Подписанная карточка — [[осмотреть->InspectCard]] / <<link "выбрать">><<set $item = "card">><<goto $place>><</link>>
+<</if>>
+<<if $wallet>>Кошелёк с деньгами — [[осмотреть->InspectWallet]] / <<link "выбрать">><<set $item = "wallet">><<goto $place>><</link>>
+<</if>>
+<<if $porridge>>Каша с потрохами — [[осмотреть->InspectPorridge]] / <<link "выбрать">><<set $item = "porridge">><<goto $place>><</link>>
+<</if>>
+<<if $photo>>Памятная фотография — [[осмотреть->InspectPhoto]] / <<link "выбрать">><<set $item = "photo">><<goto $place>><</link>>
+<</if>>
+<<if $steak>>Стейк с клюквенным соусом — [[осмотреть->InspectSteak]] / <<link "выбрать">><<set $item = "steak">><<goto $place>><</link>>
+<</if>>
+<<if $cap>>Жёлтая бейсбольная кепка — [[осмотреть->InspectCap]] / <<link "выбрать">><<set $item = "cap">><<goto $place>><</link>>
+<</if>>
+<<if $tool>>Инструмент — [[осмотреть->InspectTool]] / <<link "выбрать">><<set $item = "tool">><<goto $place>><</link>>
+<</if>>
+<<if $clue>>Скомканная записка — [[осмотреть->InspectClue]] / <<link "выбрать">><<set $item = "clue">><<goto $place>><</link>>
+<</if>>
+<<if $item !== "">><<link "Отменить выбор">><<set $item = "">><<goto "Inventory">><</link>><</if>>
 
-(link-goto: "Вернуться", $place)
+<<link "Вернуться" $place>><</link>>
 
 :: Selection
-(if: $item is not "")[|selected>[Выбрано: (if: $item is "map")[карта-путеводитель](if: $item is "card")[подписанная карточка](if: $item is "wallet")[кошелёк](if: $item is "porridge")[каша с потрохами](if: $item is "photo")[памятная фотография](if: $item is "steak")[стейк](if: $item is "cap")[жёлтая кепка](if: $item is "tool")[инструмент](if: $item is "clue")[скомканная записка]. Нажмите на объект или персонажа, чтобы применить предмет.
-(link: "Отменить выбор")[(set: $item to "")(go-to: $place)]
-]]
+<<if $item !== "">><div id="selected">Выбрано: <<if $item === "map">>карта-путеводитель<</if>><<if $item === "card">>подписанная карточка<</if>><<if $item === "wallet">>кошелёк<</if>><<if $item === "porridge">>каша с потрохами<</if>><<if $item === "photo">>памятная фотография<</if>><<if $item === "steak">>стейк<</if>><<if $item === "cap">>жёлтая кепка<</if>><<if $item === "tool">>инструмент<</if>><<if $item === "clue">>скомканная записка<</if>>. Нажмите на объект или персонажа, чтобы применить предмет.
+<<link "Отменить выбор">><<set $item = "">><<goto $place>><</link>>
+</div><</if>>
 
 :: StreetBin
-(if: $item is not "")[И зачем мне это делать?]
-(if: $item is "" and not $binSeen)[О да, и правда, мне стоит заглянуть в мусорку. Там ведь и вправду что-то же ес…
+<<if $item !== "">>И зачем мне это делать?<</if>>
+<<if $item === "" && ! $binSeen>>О да, и правда, мне стоит заглянуть в мусорку. Там ведь и вправду что-то же ес…
 
-[[Продолжить->StreetBinTake]]]
-(if: $item is "" and $binSeen)[Ладно, там теперь остались только гнилые куски пищи, упаковки и недокуренные сигареты. Больше ничего интересного.]
+[[Продолжить->StreetBinTake]]<</if>>
+<<if $item === "" && $binSeen>>Ладно, там теперь остались только гнилые куски пищи, упаковки и недокуренные сигареты. Больше ничего интересного.<</if>>
 
 [[Вернуться на улицу->Road]]
 
 :: StreetBinTake
-(set: $binSeen to true)(set: $wallet to true)
+<<set $binSeen = true>><<set $wallet = true>>
 Погоди-ка, это что, кто-то набитый кошелёк выбросил? Вот так пруха! Теперь это моё. Всё-таки почаще нужно заглядывать в мусорки.
 
 //Получен кошелёк с деньгами.//
@@ -236,45 +286,45 @@ tw-hook[name="selected"] {
 [[Вернуться на улицу->Road]]
 
 :: Sign
-(if: $item is "")[«У Фло». Просто, типично. Скорее всего, часть лампочек перегорела, так же как в «Забегаловке Мика» у меня дома.]
-(if: $item is not "")[Вряд ли из этого что-нибудь получится.]
+<<if $item === "">>«У Фло». Просто, типично. Скорее всего, часть лампочек перегорела, так же как в «Забегаловке Мика» у меня дома.<</if>>
+<<if $item !== "">>Вряд ли из этого что-нибудь получится.<</if>>
 
 [[Вернуться на улицу->Road]]
 
 :: Building
-(if: $item is "")[Их что, как под копирку, не сговариваясь, строить решили? Наверное, там ещё и официантка на роликах еду развозит.]
-(if: $item is not "")[Не думаю, что это здесь пригодится.]
+<<if $item === "">>Их что, как под копирку, не сговариваясь, строить решили? Наверное, там ещё и официантка на роликах еду развозит.<</if>>
+<<if $item !== "">>Не думаю, что это здесь пригодится.<</if>>
 
 [[Вернуться на улицу->Road]]
 
 :: Motorcycle
-(if: $item is "tool" and $bikeBroken and $tool and not $fixed)[Ну что ж, батёк. Надеюсь, ты хотя бы нормальный байк мне оставил.
+<<if $item === "tool" && $bikeBroken && $tool && ! $fixed>>Ну что ж, батёк. Надеюсь, ты хотя бы нормальный байк мне оставил.
 
 Поковырявшись некоторое время в мотоцикле и следуя советам механика, я вроде бы разобрался с проблемой.
 
 Ну, теперь самое интересное. Заведётся или нет?
-(set: $fixed to true)(set: $item to "")]
-(if: $item is "tool" and not $bikeBroken)[Пока Майкл не знает, что нужно чинить.]
-(if: $item is "tool" and $fixed)[Мотоцикл уже исправен.]
-(if: not ($item is "") and not ($item is "tool"))[Нет, это явно не то.]
-(if: $item is "" and $bikeSeen and not $chuckOut and not $attemptOver)[Я пока ещё не нашёл Чака. Рано отсюдова валить.]
-(if: $item is "" and $chuckOut and not $attemptOver)[Не-а, я пока не вправил этому придурку башку. Мне есть чем заняться.]
-(if: $item is "" and not $bikeSeen and not $chuckOut and not $attemptOver)[Железному коню что-то плоховато сегодня. Надеюсь, в окрестностях есть механик. Нужно будет к нему наведаться.
-(set: $bikeSeen to true)]
-(if: $item is "" and $bikeBroken and not $fixed)[На нерабочем байке я далеко не уеду. Нужно найти способ его починить.]
-(if: $item is "" and $attemptOver and not $bikeBroken)[Ну что, железный конь, поехали отсюдова.
+<<set $fixed = true>><<set $item = "">><</if>>
+<<if $item === "tool" && ! $bikeBroken>>Пока Майкл не знает, что нужно чинить.<</if>>
+<<if $item === "tool" && $fixed>>Мотоцикл уже исправен.<</if>>
+<<if ! ($item === "") && ! ($item === "tool")>>Нет, это явно не то.<</if>>
+<<if $item === "" && $bikeSeen && ! $chuckOut && ! $attemptOver>>Я пока ещё не нашёл Чака. Рано отсюдова валить.<</if>>
+<<if $item === "" && $chuckOut && ! $attemptOver>>Не-а, я пока не вправил этому придурку башку. Мне есть чем заняться.<</if>>
+<<if $item === "" && ! $bikeSeen && ! $chuckOut && ! $attemptOver>>Железному коню что-то плоховато сегодня. Надеюсь, в окрестностях есть механик. Нужно будет к нему наведаться.
+<<set $bikeSeen = true>><</if>>
+<<if $item === "" && $bikeBroken && ! $fixed>>На нерабочем байке я далеко не уеду. Нужно найти способ его починить.<</if>>
+<<if $item === "" && $attemptOver && ! $bikeBroken>>Ну что, железный конь, поехали отсюдова.
 
 Я повернул ключ и попытался завести двигатель.
 
 Байк издал несколько жалких звуков и затих.
 
-(text-colour: #8e4234)[Майкл:] — Да вы, блядь, издеваетесь?!
+<span style="color: #8e4234">Майкл:</span> — Да вы, блядь, издеваетесь?!
 
 Повторная попытка ничего не дала.
 
 Отлично. Просто замечательно. Придётся возвращаться к механику.
-(set: $bikeBroken to true)]
-(if: $fixed)[[Запустить двигатель->Finale]]
+<<set $bikeBroken = true>><</if>>
+<<if $fixed>>[[Запустить двигатель->Finale]]<</if>>
 
 [[Вернуться на улицу->Road]]
 
@@ -303,15 +353,15 @@ tw-hook[name="selected"] {
 [[Вернуться->CafeLook]]
 
 :: CafeWall
-(set: $wallSeen to true)
-(if: not $photo)[О, а вот и его фотка. И, я так понимаю, рядом с ним тот самый Чак.]
-(if: $chuckMet and not $photo)[[[Снять фотографию->TakePhoto]]]
-(if: $photo)[Фотка уже у меня.]
+<<set $wallSeen = true>>
+<<if ! $photo>>О, а вот и его фотка. И, я так понимаю, рядом с ним тот самый Чак.<</if>>
+<<if $chuckMet && ! $photo>>[[Снять фотографию->TakePhoto]]<</if>>
+<<if $photo>>Фотка уже у меня.<</if>>
 
 [[Вернуться->CafeLook]]
 
 :: TakePhoto
-(set: $photo to true)
+<<set $photo = true>>
 Вот она. Батёк и, судя по всему, Чак. Надеюсь, Кристин не будет против, если я ненадолго её позаимствую.
 
 //Получена памятная фотография.//
@@ -331,220 +381,220 @@ tw-hook[name="selected"] {
 :: CafeTalk
 С кем поговорить?
 
-(if: not $kristinKnown)[[[Поговорить с официанткой->Kristin]]]
-(if: $kristinKnown)[[[Поговорить с Кристин->Kristin]]]
-(if: not $cap and not $patronOneGreeted)[[[Поговорить с человеком в жёлтой кепке->PatronOne]]]
-(if: not $cap and $patronOneGreeted)[[[Поговорить с Бобби->PatronOne]]]
-(if: not $mechanicGreeted)[[[Поговорить с человеком за барным столиком->Mechanic]]]
-(if: $mechanicGreeted)[[[Поговорить с Игорем->Mechanic]]]
+<<if ! $kristinKnown>>[[Поговорить с официанткой->Kristin]]<</if>>
+<<if $kristinKnown>>[[Поговорить с Кристин->Kristin]]<</if>>
+<<if ! $cap && ! $patronOneGreeted>>[[Поговорить с человеком в жёлтой кепке->PatronOne]]<</if>>
+<<if ! $cap && $patronOneGreeted>>[[Поговорить с Бобби->PatronOne]]<</if>>
+<<if ! $mechanicGreeted>>[[Поговорить с человеком за барным столиком->Mechanic]]<</if>>
+<<if $mechanicGreeted>>[[Поговорить с Игорем->Mechanic]]<</if>>
 [[Поговорить с усталым человеком->PatronTwo]]
 [[Вернуться->Cafe]]
 
 :: Kristin
-(if: $item is not "")[Не думаю, что это здесь пригодится.]
-(if: $item is "")[Девушка с ярко-красными крашеными волосами. На вид не сильно старше меня. Интересно, как её вообще занесло в это захолустье?
+<<if $item !== "">>Не думаю, что это здесь пригодится.<</if>>
+<<if $item === "">>Девушка с ярко-красными крашеными волосами. На вид не сильно старше меня. Интересно, как её вообще занесло в это захолустье?
 
 [[Поговорить->KristinTalk]]
-[[Не мешать->CafeTalk]]]
-(if: $item is not "")[[[Вернуться->CafeTalk]]]
+[[Не мешать->CafeTalk]]<</if>>
+<<if $item !== "">>[[Вернуться->CafeTalk]]<</if>>
 
 :: KristinTalk
-(if: $kristinGreeted and not $kristinKnown)[(text-colour: #2e5c67)[Официантка:] — Что-нибудь ещё?]
-(if: $kristinGreeted and $kristinKnown)[(text-colour: #2e5c67)[Кристин:] — Ну что, Майкл, чем ещё могу помочь?]
-(if: not $kristinGreeted)[(text-colour: #2e5c67)[Официантка:] — Добро пожаловать к Фло! Что будете заказывать?
+<<if $kristinGreeted && ! $kristinKnown>><span style="color: #2e5c67">Официантка:</span> — Что-нибудь ещё?<</if>>
+<<if $kristinGreeted && $kristinKnown>><span style="color: #2e5c67">Кристин:</span> — Ну что, Майкл, чем ещё могу помочь?<</if>>
+<<if ! $kristinGreeted>><span style="color: #2e5c67">Официантка:</span> — Добро пожаловать к Фло! Что будете заказывать?
 
-(text-colour: #8e4234)[Майкл:] — Пока ничего. Хотел кое-что спросить.
+<span style="color: #8e4234">Майкл:</span> — Пока ничего. Хотел кое-что спросить.
 
-(text-colour: #2e5c67)[Официантка:] — Ну, спрашивайте. Сегодня всё равно особо работы нет.
-(set: $kristinGreeted to true)]
+<span style="color: #2e5c67">Официантка:</span> — Ну, спрашивайте. Сегодня всё равно особо работы нет.
+<<set $kristinGreeted = true>><</if>>
 
-(display: "KristinTopics")
+<<include "KristinTopics">>
 
 :: KristinTopics
 [[Что это за место?->KristinPlace]]
 [[Не знаете Чака Никклза?->KristinChuck]]
-(if: $wallSeen)[[[Что за фотографии на стене?->KristinPhotos]]]
-(if: $noteRead and $chuckMet and not $steak)[[[Заказать стейк с клюквенным соусом->OrderSteak]]]
-(if: $cafeAsked)[[[Расскажите о своей матери.->KristinOwner]]]
-(if: $cafeAsked and not $kristinKnown)[[[А вас как зовут?->KristinSelf]]]
-(if: $kristinKnown)[[[Что такая дама с необычными волосами тут забыла?->KristinDream]]]
+<<if $wallSeen>>[[Что за фотографии на стене?->KristinPhotos]]<</if>>
+<<if $noteRead && $chuckMet && ! $steak>>[[Заказать стейк с клюквенным соусом->OrderSteak]]<</if>>
+<<if $cafeAsked>>[[Расскажите о своей матери.->KristinOwner]]<</if>>
+<<if $cafeAsked && ! $kristinKnown>>[[А вас как зовут?->KristinSelf]]<</if>>
+<<if $kristinKnown>>[[Что такая дама с необычными волосами тут забыла?->KristinDream]]<</if>>
 [[Уйти->CafeTalk]]
 
 :: KristinPlace
-(set: $cafeAsked to true)
-(text-colour: #8e4234)[Майкл:] — Давно это кафе здесь стоит?
+<<set $cafeAsked = true>>
+<span style="color: #8e4234">Майкл:</span> — Давно это кафе здесь стоит?
 
-(text-colour: #2e5c67)[Официантка:] — Лет тридцать, наверное. Моя мама открыла его ещё до моего рождения.
+<span style="color: #2e5c67">Официантка:</span> — Лет тридцать, наверное. Моя мама открыла его ещё до моего рождения.
 
-(text-colour: #8e4234)[Майкл:] — И всё это время ничего не менялось?
+<span style="color: #8e4234">Майкл:</span> — И всё это время ничего не менялось?
 
-(text-colour: #2e5c67)[Официантка:] — Почему же? Лет пять назад вывеску поменяли.
+<span style="color: #2e5c67">Официантка:</span> — Почему же? Лет пять назад вывеску поменяли.
 
 [[Продолжить->KristinTopics]]
 
 :: KristinOwner
-(text-colour: #8e4234)[Майкл:] — Значит, Фло — ваша мать?
+<span style="color: #8e4234">Майкл:</span> — Значит, Фло — ваша мать?
 
-(text-colour: #2e5c67)[Официантка:] — Ага. Вообще её зовут Флоренс, но все зовут её Фло. Она здесь практически всех знает.
+<span style="color: #2e5c67">Официантка:</span> — Ага. Вообще её зовут Флоренс, но все зовут её Фло. Она здесь практически всех знает.
 
-(text-colour: #8e4234)[Майкл:] — Наверное, много историй может рассказать.
+<span style="color: #8e4234">Майкл:</span> — Наверное, много историй может рассказать.
 
-(text-colour: #2e5c67)[Официантка:] — О, поверьте, если она начнёт, вы отсюда до вечера не уйдёте.
+<span style="color: #2e5c67">Официантка:</span> — О, поверьте, если она начнёт, вы отсюда до вечера не уйдёте.
 
 [[Продолжить->KristinTopics]]
 
 :: KristinSelf
-(text-colour: #8e4234)[Майкл:] — А вас как зовут?
+<span style="color: #8e4234">Майкл:</span> — А вас как зовут?
 
-(text-colour: #2e5c67)[Официантка:] — Кристин. Но местные обычно зовут меня Кристи. А вас?
+<span style="color: #2e5c67">Официантка:</span> — Кристин. Но местные обычно зовут меня Кристи. А вас?
 
-(text-colour: #8e4234)[Майкл:] — Майкл.
+<span style="color: #8e4234">Майкл:</span> — Майкл.
 
-(text-colour: #2e5c67)[Кристин:] — Приятно познакомиться, Майкл.
-(set: $kristinKnown to true)
+<span style="color: #2e5c67">Кристин:</span> — Приятно познакомиться, Майкл.
+<<set $kristinKnown = true>>
 
 [[Продолжить->KristinTopics]]
 
 :: KristinDream
-(text-colour: #8e4234)[Майкл:] — Расскажи, что такая дама с необычными волосами тут забыла?
+<span style="color: #8e4234">Майкл:</span> — Расскажи, что такая дама с необычными волосами тут забыла?
 
-(text-colour: #2e5c67)[Кристин:] — А что, по-твоему, я здесь не вписываюсь?
+<span style="color: #2e5c67">Кристин:</span> — А что, по-твоему, я здесь не вписываюсь?
 
-(text-colour: #8e4234)[Майкл:] — Ну, немного.
+<span style="color: #8e4234">Майкл:</span> — Ну, немного.
 
-(text-colour: #2e5c67)[Кристин:] — Вообще-то я хотела стать актрисой. Даже поступила в театральный вуз. Думала, наконец-то выберусь из Санни-Бей.
+<span style="color: #2e5c67">Кристин:</span> — Вообще-то я хотела стать актрисой. Даже поступила в театральный вуз. Думала, наконец-то выберусь из Санни-Бей.
 
-(text-colour: #8e4234)[Майкл:] — И что случилось?
+<span style="color: #8e4234">Майкл:</span> — И что случилось?
 
 [[Продолжить->KristinDreamMore]]
 
 :: KristinDreamMore
-(text-colour: #2e5c67)[Кристин:] — Мама заболела. А у меня ещё младший брат. Пришлось вернуться домой и заняться кафе.
+<span style="color: #2e5c67">Кристин:</span> — Мама заболела. А у меня ещё младший брат. Пришлось вернуться домой и заняться кафе.
 
-(text-colour: #8e4234)[Майкл:] — И ты просто бросила всё?
+<span style="color: #8e4234">Майкл:</span> — И ты просто бросила всё?
 
-(text-colour: #2e5c67)[Кристин:] — Не то чтобы просто. Несколько ночей не спала, думала, правильно ли поступила.
+<span style="color: #2e5c67">Кристин:</span> — Не то чтобы просто. Несколько ночей не спала, думала, правильно ли поступила.
 
-(text-colour: #8e4234)[Майкл:] — Жалеешь?
+<span style="color: #8e4234">Майкл:</span> — Жалеешь?
 
-(text-colour: #2e5c67)[Кристин:] — Иногда. Я ведь действительно хотела стать актрисой. Но и семью свою люблю.
+<span style="color: #2e5c67">Кристин:</span> — Иногда. Я ведь действительно хотела стать актрисой. Но и семью свою люблю.
 
 [[Продолжить->KristinDreamEnd]]
 
 :: KristinDreamEnd
-(text-colour: #8e4234)[Майкл:] — Паршивая ситуация.
+<span style="color: #8e4234">Майкл:</span> — Паршивая ситуация.
 
-(text-colour: #2e5c67)[Кристин:] — Бывает. Не всё в этой жизни можно понять. Почему что-то случается, почему люди поступают так, а не иначе…
+<span style="color: #2e5c67">Кристин:</span> — Бывает. Не всё в этой жизни можно понять. Почему что-то случается, почему люди поступают так, а не иначе…
 
-(text-colour: #2e5c67)[Кристин:] — Иногда остаётся просто принять то, что произошло, и двигаться дальше.
+<span style="color: #2e5c67">Кристин:</span> — Иногда остаётся просто принять то, что произошло, и двигаться дальше.
 
-(text-colour: #8e4234)[Майкл:] — Наверное…
+<span style="color: #8e4234">Майкл:</span> — Наверное…
 
 //Принять и двигаться дальше, значит… Интересно, что бы она сказала на моём месте.//
 
 [[Продолжить->KristinTopics]]
 
 :: KristinPhotos
-(text-colour: #8e4234)[Майкл:] — А что это за фотографии у вас на стене?
+<span style="color: #8e4234">Майкл:</span> — А что это за фотографии у вас на стене?
 
-(text-colour: #2e5c67)[Кристин:] — Мама любит фотографировать посетителей. Там постоянные клиенты, победители всяких местных конкурсов и просто люди, которые когда-то сюда заезжали.
+<span style="color: #2e5c67">Кристин:</span> — Мама любит фотографировать посетителей. Там постоянные клиенты, победители всяких местных конкурсов и просто люди, которые когда-то сюда заезжали.
 
-(text-colour: #8e4234)[Майкл:] — Кажется, на одной из фотографий мой отец.
+<span style="color: #8e4234">Майкл:</span> — Кажется, на одной из фотографий мой отец.
 
-(text-colour: #2e5c67)[Кристин:] — Правда? Забавно. Видимо, он тоже любил это место.
+<span style="color: #2e5c67">Кристин:</span> — Правда? Забавно. Видимо, он тоже любил это место.
 
 [[Продолжить->KristinTopics]]
 
 :: KristinChuck
-(if: not $chuckInfo)[(text-colour: #8e4234)[Майкл:] — Не знаете некоего Чака Никклза? Мне сказали, что он здесь околачивается.
+<<if ! $chuckInfo>><span style="color: #8e4234">Майкл:</span> — Не знаете некоего Чака Никклза? Мне сказали, что он здесь околачивается.
 
-(text-colour: #2e5c67)[Кристин:] — Безумного Беднягу Чака? Ага, знаю. Мама его ещё с молодости помнит.
+<span style="color: #2e5c67">Кристин:</span> — Безумного Беднягу Чака? Ага, знаю. Мама его ещё с молодости помнит.
 
-(text-colour: #8e4234)[Майкл:] — И где мне его найти?
+<span style="color: #8e4234">Майкл:</span> — И где мне его найти?
 
-(text-colour: #2e5c67)[Кристин:] — На заднем дворе. Он поселился в старом мусорном контейнере.
+<span style="color: #2e5c67">Кристин:</span> — На заднем дворе. Он поселился в старом мусорном контейнере.
 
-[[Продолжить->KristinChuckMore]]]
-(if: $chuckInfo and not $chuckOut)[(text-colour: #2e5c67)[Кристин:] — Поставь кашу возле контейнера и позови его. Должно сработать.
+[[Продолжить->KristinChuckMore]]<</if>>
+<<if $chuckInfo && ! $chuckOut>><span style="color: #2e5c67">Кристин:</span> — Поставь кашу возле контейнера и позови его. Должно сработать.
 
-[[Продолжить->KristinTopics]]]
-(if: $chuckInfo and $chuckOut)[(text-colour: #2e5c67)[Кристин:] — Ну как, получилось с ним поговорить?
+[[Продолжить->KristinTopics]]<</if>>
+<<if $chuckInfo && $chuckOut>><span style="color: #2e5c67">Кристин:</span> — Ну как, получилось с ним поговорить?
 
-(text-colour: #8e4234)[Майкл:] — Пока не особо.
+<span style="color: #8e4234">Майкл:</span> — Пока не особо.
 
-[[Продолжить->KristinTopics]]]
+[[Продолжить->KristinTopics]]<</if>>
 
 :: KristinChuckMore
-(text-colour: #8e4234)[Майкл:] — В контейнере?
+<span style="color: #8e4234">Майкл:</span> — В контейнере?
 
-(text-colour: #2e5c67)[Кристин:] — Да. После того как его магазин сгорел, он совсем с ума сошёл. Уже лет пять толком ничего не помнит. Иногда даже меня не узнаёт.
+<span style="color: #2e5c67">Кристин:</span> — Да. После того как его магазин сгорел, он совсем с ума сошёл. Уже лет пять толком ничего не помнит. Иногда даже меня не узнаёт.
 
-(text-colour: #8e4234)[Майкл:] — Охренеть. И как мне с ним поговорить?
+<span style="color: #8e4234">Майкл:</span> — Охренеть. И как мне с ним поговорить?
 
-(text-colour: #2e5c67)[Кристин:] — Возьми вот эту кашу с потрохами. Поставь возле контейнера и скажи, что принёс обед. Он вылезет.
+<span style="color: #2e5c67">Кристин:</span> — Возьми вот эту кашу с потрохами. Поставь возле контейнера и скажи, что принёс обед. Он вылезет.
 
-(text-colour: #8e4234)[Майкл:] — А вы его кормите?
+<span style="color: #8e4234">Майкл:</span> — А вы его кормите?
 
-(text-colour: #2e5c67)[Кристин:] — Ну не бросать же его совсем.
-(set: $chuckInfo to true)(set: $porridge to true)
+<span style="color: #2e5c67">Кристин:</span> — Ну не бросать же его совсем.
+<<set $chuckInfo = true>><<set $porridge = true>>
 
 //Получена каша с потрохами.//
 
 [[Продолжить->KristinTopics]]
 
 :: OrderSteak
-(text-colour: #8e4234)[Майкл:] — У вас готовят стейк с клюквенным соусом?
+<span style="color: #8e4234">Майкл:</span> — У вас готовят стейк с клюквенным соусом?
 
-(text-colour: #2e5c67)[Кристин:] — Конечно. Одно из любимых блюд наших старых клиентов.
+<span style="color: #2e5c67">Кристин:</span> — Конечно. Одно из любимых блюд наших старых клиентов.
 
-(text-colour: #8e4234)[Майкл:] — Тогда мне один. С собой.
+<span style="color: #8e4234">Майкл:</span> — Тогда мне один. С собой.
 
-(text-colour: #2e5c67)[Кристин:] — Сейчас будет.
+<span style="color: #2e5c67">Кристин:</span> — Сейчас будет.
 
 [[Продолжить->OrderSteakResult]]
 
 :: OrderSteakResult
-(if: $wallet)[(set: $steak to true)
-(text-colour: #2e5c67)[Кристин:] — Вот, держи. Приятного аппетита.
+<<if $wallet>><<set $steak = true>>
+<span style="color: #2e5c67">Кристин:</span> — Вот, держи. Приятного аппетита.
 
-(text-colour: #8e4234)[Майкл:] — Спасибо.
+<span style="color: #8e4234">Майкл:</span> — Спасибо.
 
-//Получен стейк с клюквенным соусом.//]
-(if: not $wallet)[(text-colour: #8e4234)[Майкл:] — Хотя погодите… Мне ведь ещё нужно чем-то за него заплатить.]
+//Получен стейк с клюквенным соусом.//<</if>>
+<<if ! $wallet>><span style="color: #8e4234">Майкл:</span> — Хотя погодите… Мне ведь ещё нужно чем-то за него заплатить.<</if>>
 
 [[Продолжить->KristinTopics]]
 
 :: PatronOne
-(if: $item is "card" and $card and not $cap and $chuckMet and $capOriginKnown)[(go-to: "PatronOneTrade")]
-(if: $item is "card" and $card and not ($chuckMet and $capOriginKnown))[Нет, это явно не то.]
-(if: not ($item is "") and not ($item is "card"))[Не думаю, что это здесь пригодится.]
-(if: $item is "")[Мужчина средних лет в жёлтой бейсбольной кепке. Судя по его довольному лицу, жизнь у него сегодня явно лучше моей.
+<<if $item === "card" && $card && ! $cap && $chuckMet && $capOriginKnown>><<goto "PatronOneTrade">><</if>>
+<<if $item === "card" && $card && ! ($chuckMet && $capOriginKnown)>>Нет, это явно не то.<</if>>
+<<if ! ($item === "") && ! ($item === "card")>>Не думаю, что это здесь пригодится.<</if>>
+<<if $item === "">>Мужчина средних лет в жёлтой бейсбольной кепке. Судя по его довольному лицу, жизнь у него сегодня явно лучше моей.
 
 [[Пообщаться->PatronOneTalk]]
-[[Не мешать->CafeTalk]]]
-(if: $item is not "")[[[Вернуться->CafeTalk]]]
+[[Не мешать->CafeTalk]]<</if>>
+<<if $item !== "">>[[Вернуться->CafeTalk]]<</if>>
 
 :: PatronOneTalk
-(if: $patronOneGreeted)[(display: "PatronOneTopics")]
-(if: not $patronOneGreeted)[(text-colour: #8e4234)[Майкл:] — Добрый день.
+<<if $patronOneGreeted>><<include "PatronOneTopics">><</if>>
+<<if ! $patronOneGreeted>><span style="color: #8e4234">Майкл:</span> — Добрый день.
 
-(text-colour: #62632c)[Посетитель:] — И тебе не хворать, парень! Проездом?
+<span style="color: #62632c">Посетитель:</span> — И тебе не хворать, парень! Проездом?
 
-(text-colour: #8e4234)[Майкл:] — Вроде того. Майкл.
+<span style="color: #8e4234">Майкл:</span> — Вроде того. Майкл.
 
-(text-colour: #62632c)[Бобби:] — Бобби. Бобби Кручёный!
+<span style="color: #62632c">Бобби:</span> — Бобби. Бобби Кручёный!
 
-(text-colour: #8e4234)[Майкл:] — Кручёный?
+<span style="color: #8e4234">Майкл:</span> — Кручёный?
 
-[[Продолжить->PatronOneMeetEnd]]]
+[[Продолжить->PatronOneMeetEnd]]<</if>>
 
 :: PatronOneMeetEnd
-(text-colour: #62632c)[Бобби:] — Ага! Как-то раз на бейсбольном матче поймал мяч после кручёной подачи. Сам не понял, как это у меня получилось. С тех пор все так и зовут.
+<span style="color: #62632c">Бобби:</span> — Ага! Как-то раз на бейсбольном матче поймал мяч после кручёной подачи. Сам не понял, как это у меня получилось. С тех пор все так и зовут.
 
-(text-colour: #8e4234)[Майкл:] — Впечатляет.
+<span style="color: #8e4234">Майкл:</span> — Впечатляет.
 
-(text-colour: #62632c)[Бобби:] — Ещё бы!
-(set: $patronOneGreeted to true)
+<span style="color: #62632c">Бобби:</span> — Ещё бы!
+<<set $patronOneGreeted = true>>
 
 [[Продолжить->PatronOneTopics]]
 
@@ -555,56 +605,56 @@ tw-hook[name="selected"] {
 [[Уйти->CafeTalk]]
 
 :: PatronOneLocal
-(text-colour: #62632c)[Бобби:] — Родился здесь, здесь и помру. Хороший городок, если не обращать внимания на то, что здесь нихрена не происходит.
+<span style="color: #62632c">Бобби:</span> — Родился здесь, здесь и помру. Хороший городок, если не обращать внимания на то, что здесь нихрена не происходит.
 
-(text-colour: #8e4234)[Майкл:] — Знакомая ситуация.
+<span style="color: #8e4234">Майкл:</span> — Знакомая ситуация.
 
 [[Продолжить->PatronOneTopics]]
 
 :: PatronOneChuck
-(text-colour: #62632c)[Бобби:] — Никклза? Конечно. Раньше у него был неплохой магазин спортинвентаря. Жаль, что с ним такое случилось.
+<span style="color: #62632c">Бобби:</span> — Никклза? Конечно. Раньше у него был неплохой магазин спортинвентаря. Жаль, что с ним такое случилось.
 
-(text-colour: #8e4234)[Майкл:] — Вы не знаете, где он сейчас?
+<span style="color: #8e4234">Майкл:</span> — Вы не знаете, где он сейчас?
 
-(text-colour: #62632c)[Бобби:] — Спроси у официантки. Она лучше знает.
+<span style="color: #62632c">Бобби:</span> — Спроси у официантки. Она лучше знает.
 
 [[Продолжить->PatronOneTopics]]
 
 :: CapTalk
-(text-colour: #8e4234)[Майкл:] — Интересная кепка.
+<span style="color: #8e4234">Майкл:</span> — Интересная кепка.
 
-(text-colour: #62632c)[Бобби:] — О! Это кепка «Солнечных бобров» из того самого победного сезона! Единственного, между прочим.
+<span style="color: #62632c">Бобби:</span> — О! Это кепка «Солнечных бобров» из того самого победного сезона! Единственного, между прочим.
 
-(text-colour: #8e4234)[Майкл:] — И давно это было?
+<span style="color: #8e4234">Майкл:</span> — И давно это было?
 
-(text-colour: #62632c)[Бобби:] — Лет пятнадцать-двадцать назад. С тех пор эти засранцы ничего выиграть не могут.
+<span style="color: #62632c">Бобби:</span> — Лет пятнадцать-двадцать назад. С тех пор эти засранцы ничего выиграть не могут.
 
 [[Продолжить->CapTalkEnd]]
 
 :: CapTalkEnd
-(text-colour: #8e4234)[Майкл:] — Преданный вы болельщик.
+<span style="color: #8e4234">Майкл:</span> — Преданный вы болельщик.
 
-(text-colour: #62632c)[Бобби:] — А куда деваться?
-(set: $capOriginKnown to true)
+<span style="color: #62632c">Бобби:</span> — А куда деваться?
+<<set $capOriginKnown = true>>
 
 [[Продолжить->PatronOneTopics]]
 
 :: PatronOneTrade
-(set: $card to false)(set: $cap to true)(set: $item to "")
-(text-colour: #8e4234)[Майкл:] — Слушайте, а как насчёт обмена? У меня тут есть одна вещица.
+<<set $card = false>><<set $cap = true>><<set $item = "">>
+<span style="color: #8e4234">Майкл:</span> — Слушайте, а как насчёт обмена? У меня тут есть одна вещица.
 
-(text-colour: #62632c)[Бобби:] — Погоди-ка… Это автограф Джона Доу?!
+<span style="color: #62632c">Бобби:</span> — Погоди-ка… Это автограф Джона Доу?!
 
-(text-colour: #8e4234)[Майкл:] — Ну да. Хотите?
+<span style="color: #8e4234">Майкл:</span> — Ну да. Хотите?
 
-(text-colour: #62632c)[Бобби:] — Ещё бы! Забирай кепку!
+<span style="color: #62632c">Бобби:</span> — Ещё бы! Забирай кепку!
 
 [[Продолжить->PatronOneTradeEnd]]
 
 :: PatronOneTradeEnd
-(text-colour: #8e4234)[Майкл:] — Договорились.
+<span style="color: #8e4234">Майкл:</span> — Договорились.
 
-(text-colour: #62632c)[Бобби:] — Ну, парень, ты мне сегодня день сделал. Пойду похвастаюсь приятелям!
+<span style="color: #62632c">Бобби:</span> — Ну, парень, ты мне сегодня день сделал. Пойду похвастаюсь приятелям!
 
 Посетитель покидает кафе.
 
@@ -613,331 +663,331 @@ tw-hook[name="selected"] {
 [[Вернуться->CafeTalk]]
 
 :: PatronTwo
-(if: $item is "")[Этот парень чуть старше меня. Отсюда чую, что он явно не в духе. Видимо, он портовый рабочий, который после ночной смены решил зайти поесть.
+<<if $item === "">>Этот парень чуть старше меня. Отсюда чую, что он явно не в духе. Видимо, он портовый рабочий, который после ночной смены решил зайти поесть.
 
 [[Пообщаться->PatronTwoTalk]]
-[[Не мешать->CafeTalk]]]
-(if: $item is not "")[И зачем мне это делать?
-[[Вернуться к посетителям->CafeTalk]]]
+[[Не мешать->CafeTalk]]<</if>>
+<<if $item !== "">>И зачем мне это делать?
+[[Вернуться к посетителям->CafeTalk]]<</if>>
 
 :: PatronTwoTalk
-(if: not $tiredGreeted)[(text-colour: #8e4234)[Майкл:] — Приветствую, приятель.
+<<if ! $tiredGreeted>><span style="color: #8e4234">Майкл:</span> — Приветствую, приятель.
 
-(text-colour: #62632c)[Посетитель:] — Чувак, я тебя знаю?
+<span style="color: #62632c">Посетитель:</span> — Чувак, я тебя знаю?
 
-(text-colour: #8e4234)[Майкл:] — Нет, но…
+<span style="color: #8e4234">Майкл:</span> — Нет, но…
 
-(text-colour: #62632c)[Посетитель:] — Тогда не мешай.
-(set: $tiredGreeted to true)]
+<span style="color: #62632c">Посетитель:</span> — Тогда не мешай.
+<<set $tiredGreeted = true>><</if>>
 
-(if: not $tiredChuckAsked)[[[Ты знаешь Чака?->PatronTwoChuck]]]
-(if: not $tiredMoodAsked)[[[Что ты такой хмурый?->PatronTwoMood]]]
+<<if ! $tiredChuckAsked>>[[Ты знаешь Чака?->PatronTwoChuck]]<</if>>
+<<if ! $tiredMoodAsked>>[[Что ты такой хмурый?->PatronTwoMood]]<</if>>
 [[Уйти->CafeTalk]]
 
 :: PatronTwoChuck
-(set: $tiredChuckAsked to true)
-(text-colour: #8e4234)[Майкл:] — Слушай, я отвяну от тебя, но только скажи мне: ты не знаешь некоего Безумного Чака?
+<<set $tiredChuckAsked = true>>
+<span style="color: #8e4234">Майкл:</span> — Слушай, я отвяну от тебя, но только скажи мне: ты не знаешь некоего Безумного Чака?
 
-(text-colour: #62632c)[Посетитель:] — Бомжа? Спроси у Кристи, она его кормит.
+<span style="color: #62632c">Посетитель:</span> — Бомжа? Спроси у Кристи, она его кормит.
 
-(text-colour: #8e4234)[Майкл:] — Кристи — это…
+<span style="color: #8e4234">Майкл:</span> — Кристи — это…
 
-(text-colour: #62632c)[Посетитель:] — Официантка. Теперь давай, шуруй и не мешай мне.
+<span style="color: #62632c">Посетитель:</span> — Официантка. Теперь давай, шуруй и не мешай мне.
 
 [[Продолжить->PatronTwoTalk]]
 
 :: PatronTwoMood
-(set: $tiredMoodAsked to true)
-(text-colour: #8e4234)[Майкл:] — А чё ты такой хмурый?
+<<set $tiredMoodAsked = true>>
+<span style="color: #8e4234">Майкл:</span> — А чё ты такой хмурый?
 
 //Он поднимает голову, и я вижу его лицо: тяжёлый взгляд, синяки под глазами и уголки рта, опущенные словно под тяжестью накопившейся усталости.//
 
-(text-colour: #62632c)[Посетитель:] — Парень, ты пахал три ночи подряд по двенадцать часов? Нет? Ну и чё ты до меня докапываешься?
+<span style="color: #62632c">Посетитель:</span> — Парень, ты пахал три ночи подряд по двенадцать часов? Нет? Ну и чё ты до меня докапываешься?
 
 [[Продолжить->PatronTwoTalk]]
 
 :: Mechanic
-(if: $item is "wallet" and $bikeBroken and $wallet and not $paid)[(go-to: "MechanicPay")]
-(if: not ($item is "") and not ($item is "wallet"))[Не думаю, что это здесь пригодится.]
-(if: $item is "wallet" and not $bikeBroken)[Сейчас платить за ремонт рано.]
-(if: $item is "")[Мужчина в рабочей одежде. Руки перепачканы машинным маслом. На вид лет сорок, может, чуть больше.
+<<if $item === "wallet" && $bikeBroken && $wallet && ! $paid>><<goto "MechanicPay">><</if>>
+<<if ! ($item === "") && ! ($item === "wallet")>>Не думаю, что это здесь пригодится.<</if>>
+<<if $item === "wallet" && ! $bikeBroken>>Сейчас платить за ремонт рано.<</if>>
+<<if $item === "">>Мужчина в рабочей одежде. Руки перепачканы машинным маслом. На вид лет сорок, может, чуть больше.
 
 [[Пообщаться->MechanicTalk]]
-[[Не мешать->CafeTalk]]]
-(if: $item is not "")[[[Вернуться->CafeTalk]]]
+[[Не мешать->CafeTalk]]<</if>>
+<<if $item !== "">>[[Вернуться->CafeTalk]]<</if>>
 
 :: MechanicTalk
-(if: $mechanicGreeted)[(text-colour: #3d4f70)[Игорь:] — Ну что, парень, чего ещё?
+<<if $mechanicGreeted>><span style="color: #3d4f70">Игорь:</span> — Ну что, парень, чего ещё?
 
-(display: "MechanicTopics")]
-(if: not $mechanicGreeted)[(text-colour: #8e4234)[Майкл:] — Здравствуйте.
+<<include "MechanicTopics">><</if>>
+<<if ! $mechanicGreeted>><span style="color: #8e4234">Майкл:</span> — Здравствуйте.
 
-(text-colour: #3d4f70)[Посетитель:] — Добрый день, молодой человек.
+<span style="color: #3d4f70">Посетитель:</span> — Добрый день, молодой человек.
 
-(text-colour: #8e4234)[Майкл:] — Майкл. А вас как зовут?
+<span style="color: #8e4234">Майкл:</span> — Майкл. А вас как зовут?
 
-(text-colour: #3d4f70)[Посетитель:] — Игорь.
+<span style="color: #3d4f70">Посетитель:</span> — Игорь.
 
-[[Продолжить->MechanicMeetEnd]]]
+[[Продолжить->MechanicMeetEnd]]<</if>>
 
 :: MechanicMeetEnd
-(text-colour: #8e4234)[Майкл:] — Игорь?
+<span style="color: #8e4234">Майкл:</span> — Игорь?
 
-(text-colour: #3d4f70)[Игорь:] — Да. Что-то не так?
+<span style="color: #3d4f70">Игорь:</span> — Да. Что-то не так?
 
 //Странно. У него довольно сильный русский акцент.//
-(set: $mechanicGreeted to true)
+<<set $mechanicGreeted = true>>
 
 [[Продолжить->MechanicTopics]]
 
 :: MechanicTopics
 [[А откуда здесь русский?->MechanicOrigin]]
-(if: $mechanicProfessionKnown)[[[Проблемы с мотоциклом->MechanicBike]]]
+<<if $mechanicProfessionKnown>>[[Проблемы с мотоциклом->MechanicBike]]<</if>>
 [[Знаете Чака?->MechanicChuck]]
-(if: $bikeBroken and not $fixed)[[[Мотоцикл не заводится->MechanicBroken]]]
+<<if $bikeBroken && ! $fixed>>[[Мотоцикл не заводится->MechanicBroken]]<</if>>
 [[Уйти->CafeTalk]]
 
 :: MechanicOrigin
-(text-colour: #8e4234)[Майкл:] — А откуда здесь вообще русский?
+<span style="color: #8e4234">Майкл:</span> — А откуда здесь вообще русский?
 
-(text-colour: #3d4f70)[Игорь:] — Иммигрировал. В Союзе инженером работал. Здесь занимаюсь чем приходится.
+<span style="color: #3d4f70">Игорь:</span> — Иммигрировал. В Союзе инженером работал. Здесь занимаюсь чем приходится.
 
-(text-colour: #8e4234)[Майкл:] — И чем именно?
+<span style="color: #8e4234">Майкл:</span> — И чем именно?
 
 [[Продолжить->MechanicOriginEnd]]
 
 :: MechanicOriginEnd
-(text-colour: #3d4f70)[Игорь:] — Машины чиню. Своя небольшая мастерская здесь есть.
+<span style="color: #3d4f70">Игорь:</span> — Машины чиню. Своя небольшая мастерская здесь есть.
 
-(text-colour: #8e4234)[Майкл:] — Вот это мне повезло.
-(set: $mechanicProfessionKnown to true)
+<span style="color: #8e4234">Майкл:</span> — Вот это мне повезло.
+<<set $mechanicProfessionKnown = true>>
 
 [[Продолжить->MechanicTopics]]
 
 :: MechanicBike
-(text-colour: #8e4234)[Майкл:] — У меня, кстати, с байком что-то не так. Дымит, трясётся, звуки какие-то странные издаёт.
+<span style="color: #8e4234">Майкл:</span> — У меня, кстати, с байком что-то не так. Дымит, трясётся, звуки какие-то странные издаёт.
 
-(text-colour: #3d4f70)[Игорь:] — Давно началось?
+<span style="color: #3d4f70">Игорь:</span> — Давно началось?
 
-(text-colour: #8e4234)[Майкл:] — Сегодня, пока сюда ехал.
+<span style="color: #8e4234">Майкл:</span> — Сегодня, пока сюда ехал.
 
-(text-colour: #3d4f70)[Игорь:] — Ну, ты заезжай ко мне в мастерскую после обеда. Посмотрим, что у тебя там.
+<span style="color: #3d4f70">Игорь:</span> — Ну, ты заезжай ко мне в мастерскую после обеда. Посмотрим, что у тебя там.
 
-(text-colour: #8e4234)[Майкл:] — Спасибо. Загляну, как только закончу здесь свои дела.
+<span style="color: #8e4234">Майкл:</span> — Спасибо. Загляну, как только закончу здесь свои дела.
 
 [[Продолжить->MechanicTopics]]
 
 :: MechanicChuck
-(text-colour: #8e4234)[Майкл:] — Вы случайно не знаете Чака Никклза?
+<span style="color: #8e4234">Майкл:</span> — Вы случайно не знаете Чака Никклза?
 
-(text-colour: #3d4f70)[Игорь:] — Нет, не знаю.
+<span style="color: #3d4f70">Игорь:</span> — Нет, не знаю.
 
-(text-colour: #8e4234)[Майкл:] — Странно. Тут вроде все друг друга знают.
+<span style="color: #8e4234">Майкл:</span> — Странно. Тут вроде все друг друга знают.
 
-(text-colour: #3d4f70)[Игорь:] — Я здесь всего два года живу. Не со всеми ещё знаком.
+<span style="color: #3d4f70">Игорь:</span> — Я здесь всего два года живу. Не со всеми ещё знаком.
 
-(text-colour: #8e4234)[Майкл:] — Понятно. Ладно, спасибо.
+<span style="color: #8e4234">Майкл:</span> — Понятно. Ладно, спасибо.
 
 [[Продолжить->MechanicTopics]]
 
 :: MechanicBroken
-(if: not $paid)[(text-colour: #8e4234)[Майкл:] — Игорь, тут такое дело… Байк больше не заводится.
+<<if ! $paid>><span style="color: #8e4234">Майкл:</span> — Игорь, тут такое дело… Байк больше не заводится.
 
-(text-colour: #3d4f70)[Игорь:] — Ну вот. А я говорил, что посмотреть надо.
+<span style="color: #3d4f70">Игорь:</span> — Ну вот. А я говорил, что посмотреть надо.
 
-(text-colour: #8e4234)[Майкл:] — Может, выйдете на минутку?
+<span style="color: #8e4234">Майкл:</span> — Может, выйдете на минутку?
 
-(text-colour: #3d4f70)[Игорь:] — Молодой человек, у меня обед. Единственное время за день, когда могу спокойно посидеть. И бесплатно я всё равно не работаю.
+<span style="color: #3d4f70">Игорь:</span> — Молодой человек, у меня обед. Единственное время за день, когда могу спокойно посидеть. И бесплатно я всё равно не работаю.
 
-(text-colour: #8e4234)[Майкл:] — М-да…]
-(if: $paid)[(text-colour: #8e4234)[Майкл:] — Так что мне делать с байком?
+<span style="color: #8e4234">Майкл:</span> — М-да…<</if>>
+<<if $paid>><span style="color: #8e4234">Майкл:</span> — Так что мне делать с байком?
 
-(text-colour: #3d4f70)[Игорь:] — Возвращайся к мотоциклу и попробуй разобраться с инструментами. Если повезёт, ещё сегодня отсюда уедешь.]
+<span style="color: #3d4f70">Игорь:</span> — Возвращайся к мотоциклу и попробуй разобраться с инструментами. Если повезёт, ещё сегодня отсюда уедешь.<</if>>
 
 [[Продолжить->MechanicTopics]]
 
 :: MechanicPay
-(set: $wallet to false)(set: $tool to true)(set: $paid to true)(set: $item to "")
-(text-colour: #8e4234)[Майкл:] — Может, это вас переубедит?
+<<set $wallet = false>><<set $tool = true>><<set $paid = true>><<set $item = "">>
+<span style="color: #8e4234">Майкл:</span> — Может, это вас переубедит?
 
-(text-colour: #3d4f70)[Игорь:] — Хм… Ладно. Только обедать я ещё не закончил.
+<span style="color: #3d4f70">Игорь:</span> — Хм… Ладно. Только обедать я ещё не закончил.
 
-(text-colour: #8e4234)[Майкл:] — И что мне делать?
+<span style="color: #8e4234">Майкл:</span> — И что мне делать?
 
 [[Продолжить->MechanicPayEnd]]
 
 :: MechanicPayEnd
-(text-colour: #3d4f70)[Игорь:] — Вот, держи инструменты. Объясню тебе, что делать. Руки есть?
+<span style="color: #3d4f70">Игорь:</span> — Вот, держи инструменты. Объясню тебе, что делать. Руки есть?
 
-(text-colour: #8e4234)[Майкл:] — Вроде бы.
+<span style="color: #8e4234">Майкл:</span> — Вроде бы.
 
-(text-colour: #3d4f70)[Игорь:] — Ну вот. Значит, справишься.
+<span style="color: #3d4f70">Игорь:</span> — Ну вот. Значит, справишься.
 
 //Получен инструмент.//
 
 [[Продолжить->MechanicTopics]]
 
 :: TrashPile
-(if: $item is "" and $binSeen)[Ну ладно, всё-таки не во всякий мусор же я буду лезть.]
-(if: $item is "" and not $binSeen)[Ага, ещё чего.]
-(if: $item is not "")[И зачем мне это делать?]
+<<if $item === "" && $binSeen>>Ну ладно, всё-таки не во всякий мусор же я буду лезть.<</if>>
+<<if $item === "" && ! $binSeen>>Ага, ещё чего.<</if>>
+<<if $item !== "">>И зачем мне это делать?<</if>>
 
 [[Вернуться во двор->Backyard]]
 
 :: Container
-(if: $item is "" and $chuckOut)[Крышка контейнера открыта. Чак теперь рядом, а не внутри.]
-(if: $item is "porridge" and $porridge and not $chuckOut)[(text-colour: #8e4234)[Майкл:] — Ча-а-ак! Обед принесли!
+<<if $item === "" && $chuckOut>>Крышка контейнера открыта. Чак теперь рядом, а не внутри.<</if>>
+<<if $item === "porridge" && $porridge && ! $chuckOut>><span style="color: #8e4234">Майкл:</span> — Ча-а-ак! Обед принесли!
 
 В контейнере послышалось какое-то копошение.
 
 Крышка медленно приподнялась, и оттуда вылез потрёпанный мужчина. Он схватил миску и принялся жадно есть.
 
-(text-colour: #8e4234)[Майкл:] — Ну, хотя бы выманить его получилось.
-(set: $porridge to false)(set: $chuckOut to true)(set: $item to "")]
-(if: $item is "porridge" and $chuckOut)[Чак уже вышел из контейнера.]
-(if: not ($item is "") and not ($item is "porridge"))[Вряд ли из этого что-нибудь получится.]
-(if: $item is "" and not $chuckOut and $chuckInfo and $porridge)[Ча-а-ак, выходи! А, точно, сначала нужно поставить кашу.]
-(if: $item is "" and not $chuckOut and not ($chuckInfo and $porridge) and $binSeen)[Ну, наверное, тут тоже будет что-то важное. Однако лезть туда мне что-то не хочется.]
-(if: $item is "" and not $chuckOut and not ($chuckInfo and $porridge) and not $binSeen)[Лезть туда я точно не буду.]
-(if: $chuckOut)[[Поговорить с Чаком->Chuck]]
+<span style="color: #8e4234">Майкл:</span> — Ну, хотя бы выманить его получилось.
+<<set $porridge = false>><<set $chuckOut = true>><<set $item = "">><</if>>
+<<if $item === "porridge" && $chuckOut>>Чак уже вышел из контейнера.<</if>>
+<<if ! ($item === "") && ! ($item === "porridge")>>Вряд ли из этого что-нибудь получится.<</if>>
+<<if $item === "" && ! $chuckOut && $chuckInfo && $porridge>>Ча-а-ак, выходи! А, точно, сначала нужно поставить кашу.<</if>>
+<<if $item === "" && ! $chuckOut && ! ($chuckInfo && $porridge) && $binSeen>>Ну, наверное, тут тоже будет что-то важное. Однако лезть туда мне что-то не хочется.<</if>>
+<<if $item === "" && ! $chuckOut && ! ($chuckInfo && $porridge) && ! $binSeen>>Лезть туда я точно не буду.<</if>>
+<<if $chuckOut>>[[Поговорить с Чаком->Chuck]]<</if>>
 
 [[Вернуться во двор->Backyard]]
 
 :: Chuck
-(if: not $chuckMet and $item is "")[Грязная одежда, растрёпанные волосы, неухоженная борода. Трудно поверить, что когда-то этот человек владел собственным магазином.
+<<if ! $chuckMet && $item === "">>Грязная одежда, растрёпанные волосы, неухоженная борода. Трудно поверить, что когда-то этот человек владел собственным магазином.
 
-[[Пообщаться->ChuckFirst]]]
-(if: not $chuckMet and not ($item is ""))[Сначала надо с ним поговорить.]
-(if: $chuckMet and $item is "" and not $attemptOver)[(if: $photoUsed or $steakUsed or $capUsed)[Кажется, это что-то ему напоминает. Нужно попробовать ещё.](else:)[Может, какая-нибудь вещь из прошлого поможет ему вправить башку.]]
-(if: $attemptOver and $item is "")[Похоже, больше я ничего не добьюсь. Пора ехать дальше.]
-(if: $chuckMet and $item is "photo" and $photo and not $photoUsed)[(go-to: "MemoryPhoto")]
-(if: $chuckMet and $item is "steak" and $steak and not $steakUsed)[(go-to: "MemorySteak")]
-(if: $chuckMet and $item is "cap" and $cap and not $capUsed)[(go-to: "MemoryCap")]
-(if: $chuckMet and $item is "photo" and $photoUsed)[Он уже видел эту фотографию.]
-(if: $chuckMet and $item is "steak" and $steakUsed)[Стейк уже вызвал воспоминание.]
-(if: $chuckMet and $item is "cap" and $capUsed)[Кепка уже вызвала воспоминание.]
-(if: $chuckMet and not ($item is "") and not ($item is "photo") and not ($item is "steak") and not ($item is "cap"))[Нет, это явно не то.]
+[[Пообщаться->ChuckFirst]]<</if>>
+<<if ! $chuckMet && ! ($item === "")>>Сначала надо с ним поговорить.<</if>>
+<<if $chuckMet && $item === "" && ! $attemptOver>><<if $photoUsed || $steakUsed || $capUsed>>Кажется, это что-то ему напоминает. Нужно попробовать ещё.<<else>>Может, какая-нибудь вещь из прошлого поможет ему вправить башку.<</if>><</if>>
+<<if $attemptOver && $item === "">>Похоже, больше я ничего не добьюсь. Пора ехать дальше.<</if>>
+<<if $chuckMet && $item === "photo" && $photo && ! $photoUsed>><<goto "MemoryPhoto">><</if>>
+<<if $chuckMet && $item === "steak" && $steak && ! $steakUsed>><<goto "MemorySteak">><</if>>
+<<if $chuckMet && $item === "cap" && $cap && ! $capUsed>><<goto "MemoryCap">><</if>>
+<<if $chuckMet && $item === "photo" && $photoUsed>>Он уже видел эту фотографию.<</if>>
+<<if $chuckMet && $item === "steak" && $steakUsed>>Стейк уже вызвал воспоминание.<</if>>
+<<if $chuckMet && $item === "cap" && $capUsed>>Кепка уже вызвала воспоминание.<</if>>
+<<if $chuckMet && ! ($item === "") && ! ($item === "photo") && ! ($item === "steak") && ! ($item === "cap")>>Нет, это явно не то.<</if>>
 
 [[Вернуться во двор->Backyard]]
 
 :: ChuckFirst
-(text-colour: #8e4234)[Майкл:] — Чак Никклз?
+<span style="color: #8e4234">Майкл:</span> — Чак Никклз?
 
-(text-colour: #6d3e59)[Чак:] — А?! Чего?! Кто?!
+<span style="color: #6d3e59">Чак:</span> — А?! Чего?! Кто?!
 
-(text-colour: #8e4234)[Майкл:] — Меня зовут Майкл. Я хотел поговорить с вами о Харви Уэсте.
+<span style="color: #8e4234">Майкл:</span> — Меня зовут Майкл. Я хотел поговорить с вами о Харви Уэсте.
 
-(text-colour: #6d3e59)[Чак:] — Чего тебе надо?! Ничего у меня нет! Всё сгорело!
+<span style="color: #6d3e59">Чак:</span> — Чего тебе надо?! Ничего у меня нет! Всё сгорело!
 
-(text-colour: #8e4234)[Майкл:] — Да не нужны мне ваши вещи. Я просто…
+<span style="color: #8e4234">Майкл:</span> — Да не нужны мне ваши вещи. Я просто…
 
 [[Продолжить->ChuckFirstMore]]
 
 :: ChuckFirstMore
 Чак внезапно замолкает. Его взгляд останавливается на моей куртке.
 
-(text-colour: #6d3e59)[Чак:] — Уэст?..
+<span style="color: #6d3e59">Чак:</span> — Уэст?..
 
-(text-colour: #8e4234)[Майкл:] — Нет, Пилигрим. Майкл Пилигрим. Я его сын.
+<span style="color: #8e4234">Майкл:</span> — Нет, Пилигрим. Майкл Пилигрим. Я его сын.
 
-(text-colour: #6d3e59)[Чак:] — Кто?! Чего тебе надо?! Уходи!
+<span style="color: #6d3e59">Чак:</span> — Кто?! Чего тебе надо?! Уходи!
 
 //Куртка батька явно ему что-то напомнила. Значит, не всё ещё потеряно. Может, какая-нибудь вещь из прошлого поможет ему вправить башку.//
 
-(if: $wallSeen)[//Точно! Та фотография в кафе. Нужно попробовать ему её показать.//](else:)[//Раз это было любимое кафе батька, может, там осталась какая-нибудь фотография на память.//]
-(if: $noteRead)[//Надо перечитать записку на карте. Может, я что-то упустил.//](else:)[//Надо ещё прочитать записку на карте. Может, батёк там что-нибудь полезное написал.//]
-(set: $chuckMet to true)
+<<if $wallSeen>>//Точно! Та фотография в кафе. Нужно попробовать ему её показать.//<<else>>//Раз это было любимое кафе батька, может, там осталась какая-нибудь фотография на память.//<</if>>
+<<if $noteRead>>//Надо перечитать записку на карте. Может, я что-то упустил.//<<else>>//Надо ещё прочитать записку на карте. Может, батёк там что-нибудь полезное написал.//<</if>>
+<<set $chuckMet = true>>
 
 [[Вернуться во двор->Backyard]]
 
 :: MemoryPhoto
-(set: $photoUsed to true)(set: $item to "")
-(text-colour: #8e4234)[Майкл:] — Чак, посмотрите сюда. Узнаёте кого-нибудь?
+<<set $photoUsed = true>><<set $item = "">>
+<span style="color: #8e4234">Майкл:</span> — Чак, посмотрите сюда. Узнаёте кого-нибудь?
 
 Чак берёт фотографию и некоторое время молча разглядывает её.
 
-(text-colour: #6d3e59)[Чак:] — Знакомые… Знакомые лица…
+<span style="color: #6d3e59">Чак:</span> — Знакомые… Знакомые лица…
 
 [[Продолжить->MemoryPhotoEnd]]
 
 :: MemoryPhotoEnd
-(text-colour: #8e4234)[Майкл:] — Это вы. И Харви.
+<span style="color: #8e4234">Майкл:</span> — Это вы. И Харви.
 
-(text-colour: #6d3e59)[Чак:] — Харви…
+<span style="color: #6d3e59">Чак:</span> — Харви…
 
 Чак продолжает рассматривать фотографию.
 
 [[Продолжить->MemoryAfter]]
 
 :: MemorySteak
-(set: $steakUsed to true)(set: $item to "")
-(text-colour: #8e4234)[Майкл:] — Чак, я вам кое-что принёс. Стейк с клюквенным соусом.
+<<set $steakUsed = true>><<set $item = "">>
+<span style="color: #8e4234">Майкл:</span> — Чак, я вам кое-что принёс. Стейк с клюквенным соусом.
 
 Чак принюхивается, а затем принимается есть.
 
-(text-colour: #6d3e59)[Чак:] — Клюква… Фло… Вкусно…
+<span style="color: #6d3e59">Чак:</span> — Клюква… Фло… Вкусно…
 
 [[Продолжить->MemorySteakEnd]]
 
 :: MemorySteakEnd
-(text-colour: #8e4234)[Майкл:] — Вы ведь раньше здесь часто ели?
+<span style="color: #8e4234">Майкл:</span> — Вы ведь раньше здесь часто ели?
 
-(text-colour: #6d3e59)[Чак:] — Часто… Да…
+<span style="color: #6d3e59">Чак:</span> — Часто… Да…
 
 [[Продолжить->MemoryAfter]]
 
 :: MemoryCap
-(set: $capUsed to true)(set: $item to "")
-(text-colour: #8e4234)[Майкл:] — Чак, смотрите, что у меня есть.
+<<set $capUsed = true>><<set $item = "">>
+<span style="color: #8e4234">Майкл:</span> — Чак, смотрите, что у меня есть.
 
 Чак забирает кепку и рассматривает эмблему.
 
-(text-colour: #6d3e59)[Чак:] — Бобры… Солнечные бобры…
+<span style="color: #6d3e59">Чак:</span> — Бобры… Солнечные бобры…
 
 [[Продолжить->MemoryCapEnd]]
 
 :: MemoryCapEnd
-(text-colour: #8e4234)[Майкл:] — Помните тот сезон, когда они выиграли?
+<span style="color: #8e4234">Майкл:</span> — Помните тот сезон, когда они выиграли?
 
-(text-colour: #6d3e59)[Чак:] — Выиграли… Эти засранцы выиграли!
+<span style="color: #6d3e59">Чак:</span> — Выиграли… Эти засранцы выиграли!
 
 На его лице впервые появляется улыбка.
 
 [[Продолжить->MemoryAfter]]
 
 :: MemoryAfter
-(if: $photoUsed and $steakUsed and $capUsed)[(go-to: "Failure")]
+<<if $photoUsed && $steakUsed && $capUsed>><<goto "Failure">><</if>>
 //Кажется, это что-то ему напоминает. Нужно попробовать ещё.//
 
 [[Вернуться во двор->Backyard]]
 
 :: Failure
-(set: $attemptOver to true)
-(text-colour: #8e4234)[Майкл:] — Чак, ну же. Харви Уэст. Вы ведь помните его?
+<<set $attemptOver = true>>
+<span style="color: #8e4234">Майкл:</span> — Чак, ну же. Харви Уэст. Вы ведь помните его?
 
-(text-colour: #6d3e59)[Чак:] — Харви… Мы… Вместе…
+<span style="color: #6d3e59">Чак:</span> — Харви… Мы… Вместе…
 
-(text-colour: #8e4234)[Майкл:] — Да! Что вы помните?
+<span style="color: #8e4234">Майкл:</span> — Да! Что вы помните?
 
-(text-colour: #6d3e59)[Чак:] — Мы тогда… Мы…
+<span style="color: #6d3e59">Чак:</span> — Мы тогда… Мы…
 
 [[Продолжить->FailureEnd]]
 
 :: FailureEnd
 Чак внезапно замолкает. Улыбка исчезает с его лица.
 
-(text-colour: #6d3e59)[Чак:] — А?! Чего тебе надо?! Уходи! Оставь меня!
+<span style="color: #6d3e59">Чак:</span> — А?! Чего тебе надо?! Уходи! Оставь меня!
 
-(text-colour: #8e4234)[Майкл:] — Чак…
+<span style="color: #8e4234">Майкл:</span> — Чак…
 
-(text-colour: #6d3e59)[Чак:] — УХОДИ!
+<span style="color: #6d3e59">Чак:</span> — УХОДИ!
 
 //Чёрт. А ведь я уже начал надеяться, что получится. Ладно. Видимо, придётся уезжать ни с чем.//
 
 [[Вернуться к мотоциклу->Road]]
 
 :: InspectMap
-(set: $noteRead to true)
+<<set $noteRead = true>>
 Карта моего отца с заметками о маршруте по западному побережью и отметками о его любимых местах.
 
 Про Санни-Бей он написал следующее:
@@ -953,8 +1003,8 @@ tw-hook[name="selected"] {
 [[Вернуться в инвентарь->Inventory]]
 
 :: InspectWallet
-(if: not $steak)[Кошелёк, который кто-то выбросил в мусорку. Внутри ещё есть деньги. Не знаю, кто настолько богат, чтобы выбрасывать их, но жаловаться не буду.]
-(if: $steak)[Денег стало меньше, но кое-что ещё осталось.]
+<<if ! $steak>>Кошелёк, который кто-то выбросил в мусорку. Внутри ещё есть деньги. Не знаю, кто настолько богат, чтобы выбрасывать их, но жаловаться не буду.<</if>>
+<<if $steak>>Денег стало меньше, но кое-что ещё осталось.<</if>>
 [[Вернуться в инвентарь->Inventory]]
 
 :: InspectPorridge
@@ -988,49 +1038,49 @@ tw-hook[name="selected"] {
 
 Раздался знакомый рёв двигателя.
 
-(text-colour: #8e4234)[Майкл:] — Наконец-то!
+<span style="color: #8e4234">Майкл:</span> — Наконец-то!
 
 Я уже собирался уезжать, как вдруг услышал чей-то голос.
 
-(text-colour: #6d3e59)[Чак:] — Уэст?
+<span style="color: #6d3e59">Чак:</span> — Уэст?
 
 [[Продолжить->FinaleTalk]]
 
 :: FinaleTalk
 Я обернулся. Передо мной стоял Чак.
 
-(text-colour: #8e4234)[Майкл:] — Нет, его сын.
+<span style="color: #8e4234">Майкл:</span> — Нет, его сын.
 
-(text-colour: #6d3e59)[Чак:] — Майки?
+<span style="color: #6d3e59">Чак:</span> — Майки?
 
-(text-colour: #8e4234)[Майкл:] — Ты всё-таки что-то вспомнил?
+<span style="color: #8e4234">Майкл:</span> — Ты всё-таки что-то вспомнил?
 
-(text-colour: #6d3e59)[Чак:] — Этот рёв… Именно им он всегда меня будил, когда подъезжал к моему дому. Я садился на свой байк, и вместе мы катались до границы округа, а потом возвращались к кафе «У Фло»…
+<span style="color: #6d3e59">Чак:</span> — Этот рёв… Именно им он всегда меня будил, когда подъезжал к моему дому. Я садился на свой байк, и вместе мы катались до границы округа, а потом возвращались к кафе «У Фло»…
 
 [[Продолжить->FinaleLoss]]
 
 :: FinaleLoss
-(text-colour: #6d3e59)[Чак:] — Господи, как же ты вырос. А где Харви? Он тоже приехал?
+<span style="color: #6d3e59">Чак:</span> — Господи, как же ты вырос. А где Харви? Он тоже приехал?
 
-(text-colour: #8e4234)[Майкл:] — Нет, Чак. Его больше нет.
+<span style="color: #8e4234">Майкл:</span> — Нет, Чак. Его больше нет.
 
 Чак некоторое время молчит.
 
-(text-colour: #6d3e59)[Чак:] — Вот оно как… Чёрт…
+<span style="color: #6d3e59">Чак:</span> — Вот оно как… Чёрт…
 
 [[Продолжить->FinaleNote]]
 
 :: FinaleNote
-(text-colour: #6d3e59)[Чак:] — Погоди. У меня ведь для тебя кое-что есть.
+<span style="color: #6d3e59">Чак:</span> — Погоди. У меня ведь для тебя кое-что есть.
 
 Чак роется в карманах и достаёт старую скомканную записку.
 
-(text-colour: #6d3e59)[Чак:] — Твой отец просил передать тебе это, если ты когда-нибудь приедешь.
+<span style="color: #6d3e59">Чак:</span> — Твой отец просил передать тебе это, если ты когда-нибудь приедешь.
 
-(text-colour: #8e4234)[Майкл:] — Ты всё это время её хранил?
+<span style="color: #8e4234">Майкл:</span> — Ты всё это время её хранил?
 
-(text-colour: #6d3e59)[Чак:] — Видимо, да.
-(set: $clue to true)
+<span style="color: #6d3e59">Чак:</span> — Видимо, да.
+<<set $clue = true>>
 
 //Получена скомканная записка.//
 
@@ -1044,11 +1094,11 @@ tw-hook[name="selected"] {
 [[Продолжить->FinaleGoodbye]]
 
 :: FinaleGoodbye
-(text-colour: #8e4234)[Майкл:] — Спасибо, Чак.
+<span style="color: #8e4234">Майкл:</span> — Спасибо, Чак.
 
-(text-colour: #6d3e59)[Чак:] — Береги себя, Майки. И байк береги.
+<span style="color: #6d3e59">Чак:</span> — Береги себя, Майки. И байк береги.
 
-(text-colour: #8e4234)[Майкл:] — Постараюсь.
+<span style="color: #8e4234">Майкл:</span> — Постараюсь.
 
 [[Продолжить->Epilogue]]
 
@@ -1062,7 +1112,7 @@ tw-hook[name="selected"] {
 [[Продолжить->EndScreen]]
 
 :: EndScreen
-# WESTCOAST GUIDE
+<h1>WESTCOAST GUIDE</h1>
 
 Путешествие продолжается…
 

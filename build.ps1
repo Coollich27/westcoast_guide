@@ -9,7 +9,7 @@ if (-not (Test-Path -LiteralPath $tweego -PathType Leaf)) {
     throw "Tweego compiler not found: $tweego"
 }
 
-& $tweego --format=harlowe-3 --output=$outputFile $sourceDir
+& $tweego --format=sugarcube-2 --output=$outputFile $sourceDir
 if ($LASTEXITCODE -ne 0) {
     throw "Tweego compilation failed with exit code $LASTEXITCODE"
 }
