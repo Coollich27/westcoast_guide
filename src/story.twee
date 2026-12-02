@@ -111,15 +111,39 @@ tw-hook[name="selected"] {
 }
 
 :: Start
-(set: $place to "Road")(set: $item to "")(set: $map to true)(set: $card to true)(set: $wallet to false)(set: $porridge to false)(set: $photo to false)(set: $steak to false)(set: $cap to false)(set: $tool to false)(set: $clue to false)(set: $noteRead to false)(set: $wallSeen to false)(set: $cafeAsked to false)(set: $chuckOut to false)(set: $chuckMet to false)(set: $photoUsed to false)(set: $steakUsed to false)(set: $capUsed to false)(set: $attemptOver to false)(set: $bikeBroken to false)(set: $paid to false)(set: $fixed to false)(set: $roadSeen to false)(set: $bikeSeen to false)(set: $binSeen to false)(set: $chuckInfo to false)(set: $yardBeforeInfoSeen to false)(set: $yardAfterInfoSeen to false)(set: $kristinKnown to false)(set: $kristinGreeted to false)(set: $patronOneGreeted to false)(set: $mechanicGreeted to false)(set: $tiredGreeted to false)(set: $tiredChuckAsked to false)(set: $tiredMoodAsked to false)
-# WESTCOAST GUIDE
+(set: $place to "Road")(set: $item to "")(set: $map to true)(set: $card to true)(set: $wallet to false)(set: $porridge to false)(set: $photo to false)(set: $steak to false)(set: $cap to false)(set: $tool to false)(set: $clue to false)(set: $noteRead to false)(set: $wallSeen to false)(set: $cafeAsked to false)(set: $chuckOut to false)(set: $chuckMet to false)(set: $photoUsed to false)(set: $steakUsed to false)(set: $capUsed to false)(set: $attemptOver to false)(set: $bikeBroken to false)(set: $paid to false)(set: $fixed to false)(set: $roadSeen to false)(set: $bikeSeen to false)(set: $binSeen to false)(set: $chuckInfo to false)(set: $yardBeforeInfoSeen to false)(set: $yardAfterInfoSeen to false)(set: $kristinKnown to false)(set: $kristinGreeted to false)(set: $patronOneGreeted to false)(set: $capOriginKnown to false)(set: $mechanicGreeted to false)(set: $mechanicProfessionKnown to false)(set: $tiredGreeted to false)(set: $tiredChuckAsked to false)(set: $tiredMoodAsked to false)
+В этой игре вы играете за Майкла Пилигрима — молодого парня, которому недавно исполнилось 18 лет.
 
-Дорога приводит Майкла Пилигрима в Санни-Бей.
+Незадолго до начала событий игры Майкл неожиданно узнал, что давно исчезнувший из его жизни отец завещал ему мотоцикл, чёрную кожаную куртку и карту-путеводитель по западному побережью Америки.
 
-[[Начать->Prologue]]
+Майклу предстоит посетить все отмеченные на карте места, разыскать друзей отца и сообщить им о его гибели. Взамен он получит части кодовой фразы, необходимой для открытия банковского сейфа, который ждёт его в конце путешествия.
+
+Эта игра представляет собой небольшой эпизод из его большого путешествия.
+
+[[Приступить->Prologue]]
 
 :: Prologue
-Мотоцикл остывает у обочины. Майкл Пилигрим путешествует по следам друзей своего покойного отца Харви Уэста. В Санни-Бей ему рассказали о Чаке Никклзе: тот остался без дома и держится возле кафе «У Фло». Майкл сворачивает с шоссе к кафе.
+Весь вчерашний день я добирался от мотеля до этого захолустья под названием Санни-Бей. Городок меньше моего и, наверное, ещё менее известный.
+
+Судя по записке, здесь живёт приятель батька — Чак Никклз. Спасибо, батёк, что на этот раз хотя бы адрес написал.
+
+Надеюсь, в этот раз всё пройдёт быстро.
+
+[[Продолжить->PrologueSearch]]
+
+:: PrologueSearch
+Приехав к дому, я обнаружил, что в нём живут другие люди — молодая пара. Я поспрашивал их о прежнем хозяине. Хвала небесам, здесь все друг друга знают, в том числе и местного бомжа по прозвищу Безумный Бедняга Чак, чей магазин спортинвентаря сгорел лет пять-шесть назад, а долги, к сожалению, нет.
+
+Ребята сказали, что теперь мне нужно ехать к кафе «У Фло», которое находится где-то на трассе. Мол, там он теперь и околачивается.
+
+Вот так «совпадение»: это самое кафе тоже было отмечено на этой сраной карте.
+
+[[Продолжить->PrologueRide]]
+
+:: PrologueRide
+Вновь сев на байк и направившись к этому кафе, я почувствовал, что с ним что-то не так. Не те вибрации, не те звуки, да и дыма из выхлопной трубы стало слишком много.
+
+После того как разберусь с этим Чаком, нужно будет заехать к механику. Надеюсь, он тут есть, иначе придётся молиться, чтобы байк не заглох где-нибудь по дороге к следующему месту назначения.
 
 [[Продолжить->Road]]
 
@@ -309,8 +333,10 @@ tw-hook[name="selected"] {
 
 (if: not $kristinKnown)[[[Поговорить с официанткой->Kristin]]]
 (if: $kristinKnown)[[[Поговорить с Кристин->Kristin]]]
-(if: not $cap)[[[Поговорить с человеком в жёлтой кепке->PatronOne]]]
-[[Поговорить с человеком за барным столиком->Mechanic]]
+(if: not $cap and not $patronOneGreeted)[[[Поговорить с человеком в жёлтой кепке->PatronOne]]]
+(if: not $cap and $patronOneGreeted)[[[Поговорить с Бобби->PatronOne]]]
+(if: not $mechanicGreeted)[[[Поговорить с человеком за барным столиком->Mechanic]]]
+(if: $mechanicGreeted)[[[Поговорить с Игорем->Mechanic]]]
 [[Поговорить с усталым человеком->PatronTwo]]
 [[Вернуться->Cafe]]
 
@@ -341,6 +367,7 @@ tw-hook[name="selected"] {
 (if: $noteRead and $chuckMet and not $steak)[[[Заказать стейк с клюквенным соусом->OrderSteak]]]
 (if: $cafeAsked)[[[Расскажите о своей матери.->KristinOwner]]]
 (if: $cafeAsked and not $kristinKnown)[[[А вас как зовут?->KristinSelf]]]
+(if: $kristinKnown)[[[Что такая дама с необычными волосами тут забыла?->KristinDream]]]
 [[Уйти->CafeTalk]]
 
 :: KristinPlace
@@ -375,6 +402,45 @@ tw-hook[name="selected"] {
 
 (text-colour: #2e5c67)[Кристин:] — Приятно познакомиться, Майкл.
 (set: $kristinKnown to true)
+
+[[Продолжить->KristinTopics]]
+
+:: KristinDream
+(text-colour: #8e4234)[Майкл:] — Расскажи, что такая дама с необычными волосами тут забыла?
+
+(text-colour: #2e5c67)[Кристин:] — А что, по-твоему, я здесь не вписываюсь?
+
+(text-colour: #8e4234)[Майкл:] — Ну, немного.
+
+(text-colour: #2e5c67)[Кристин:] — Вообще-то я хотела стать актрисой. Даже поступила в театральный вуз. Думала, наконец-то выберусь из Санни-Бей.
+
+(text-colour: #8e4234)[Майкл:] — И что случилось?
+
+[[Продолжить->KristinDreamMore]]
+
+:: KristinDreamMore
+(text-colour: #2e5c67)[Кристин:] — Мама заболела. А у меня ещё младший брат. Пришлось вернуться домой и заняться кафе.
+
+(text-colour: #8e4234)[Майкл:] — И ты просто бросила всё?
+
+(text-colour: #2e5c67)[Кристин:] — Не то чтобы просто. Несколько ночей не спала, думала, правильно ли поступила.
+
+(text-colour: #8e4234)[Майкл:] — Жалеешь?
+
+(text-colour: #2e5c67)[Кристин:] — Иногда. Я ведь действительно хотела стать актрисой. Но и семью свою люблю.
+
+[[Продолжить->KristinDreamEnd]]
+
+:: KristinDreamEnd
+(text-colour: #8e4234)[Майкл:] — Паршивая ситуация.
+
+(text-colour: #2e5c67)[Кристин:] — Бывает. Не всё в этой жизни можно понять. Почему что-то случается, почему люди поступают так, а не иначе…
+
+(text-colour: #2e5c67)[Кристин:] — Иногда остаётся просто принять то, что произошло, и двигаться дальше.
+
+(text-colour: #8e4234)[Майкл:] — Наверное…
+
+//Принять и двигаться дальше, значит… Интересно, что бы она сказала на моём месте.//
 
 [[Продолжить->KristinTopics]]
 
@@ -449,7 +515,8 @@ tw-hook[name="selected"] {
 [[Продолжить->KristinTopics]]
 
 :: PatronOne
-(if: $item is "card" and $card and not $cap)[(go-to: "PatronOneTrade")]
+(if: $item is "card" and $card and not $cap and $chuckMet and $capOriginKnown)[(go-to: "PatronOneTrade")]
+(if: $item is "card" and $card and not ($chuckMet and $capOriginKnown))[Нет, это явно не то.]
 (if: not ($item is "") and not ($item is "card"))[Не думаю, что это здесь пригодится.]
 (if: $item is "")[Мужчина средних лет в жёлтой бейсбольной кепке. Судя по его довольному лицу, жизнь у него сегодня явно лучше моей.
 
@@ -458,16 +525,28 @@ tw-hook[name="selected"] {
 (if: $item is not "")[[[Вернуться->CafeTalk]]]
 
 :: PatronOneTalk
+(if: $patronOneGreeted)[(display: "PatronOneTopics")]
 (if: not $patronOneGreeted)[(text-colour: #8e4234)[Майкл:] — Добрый день.
 
 (text-colour: #62632c)[Посетитель:] — И тебе не хворать, парень! Проездом?
 
-(text-colour: #8e4234)[Майкл:] — Вроде того.
+(text-colour: #8e4234)[Майкл:] — Вроде того. Майкл.
 
-(text-colour: #62632c)[Посетитель:] — Ну, добро пожаловать в Санни-Бей!
-(set: $patronOneGreeted to true)]
+(text-colour: #62632c)[Бобби:] — Бобби. Бобби Кручёный!
 
-(display: "PatronOneTopics")
+(text-colour: #8e4234)[Майкл:] — Кручёный?
+
+[[Продолжить->PatronOneMeetEnd]]]
+
+:: PatronOneMeetEnd
+(text-colour: #62632c)[Бобби:] — Ага! Как-то раз на бейсбольном матче поймал мяч после кручёной подачи. Сам не понял, как это у меня получилось. С тех пор все так и зовут.
+
+(text-colour: #8e4234)[Майкл:] — Впечатляет.
+
+(text-colour: #62632c)[Бобби:] — Ещё бы!
+(set: $patronOneGreeted to true)
+
+[[Продолжить->PatronOneTopics]]
 
 :: PatronOneTopics
 [[Вы местный?->PatronOneLocal]]
@@ -476,36 +555,37 @@ tw-hook[name="selected"] {
 [[Уйти->CafeTalk]]
 
 :: PatronOneLocal
-(text-colour: #62632c)[Посетитель:] — Родился здесь, здесь и помру. Хороший городок, если не обращать внимания на то, что здесь нихрена не происходит.
+(text-colour: #62632c)[Бобби:] — Родился здесь, здесь и помру. Хороший городок, если не обращать внимания на то, что здесь нихрена не происходит.
 
 (text-colour: #8e4234)[Майкл:] — Знакомая ситуация.
 
 [[Продолжить->PatronOneTopics]]
 
 :: PatronOneChuck
-(text-colour: #62632c)[Посетитель:] — Никклза? Конечно. Раньше у него был неплохой магазин спортинвентаря. Жаль, что с ним такое случилось.
+(text-colour: #62632c)[Бобби:] — Никклза? Конечно. Раньше у него был неплохой магазин спортинвентаря. Жаль, что с ним такое случилось.
 
 (text-colour: #8e4234)[Майкл:] — Вы не знаете, где он сейчас?
 
-(text-colour: #62632c)[Посетитель:] — Спроси у официантки. Она лучше знает.
+(text-colour: #62632c)[Бобби:] — Спроси у официантки. Она лучше знает.
 
 [[Продолжить->PatronOneTopics]]
 
 :: CapTalk
 (text-colour: #8e4234)[Майкл:] — Интересная кепка.
 
-(text-colour: #62632c)[Посетитель:] — О! Это кепка «Солнечных бобров» из того самого победного сезона! Единственного, между прочим.
+(text-colour: #62632c)[Бобби:] — О! Это кепка «Солнечных бобров» из того самого победного сезона! Единственного, между прочим.
 
 (text-colour: #8e4234)[Майкл:] — И давно это было?
 
-(text-colour: #62632c)[Посетитель:] — Лет пятнадцать-двадцать назад. С тех пор эти засранцы ничего выиграть не могут.
+(text-colour: #62632c)[Бобби:] — Лет пятнадцать-двадцать назад. С тех пор эти засранцы ничего выиграть не могут.
 
 [[Продолжить->CapTalkEnd]]
 
 :: CapTalkEnd
 (text-colour: #8e4234)[Майкл:] — Преданный вы болельщик.
 
-(text-colour: #62632c)[Посетитель:] — А куда деваться?
+(text-colour: #62632c)[Бобби:] — А куда деваться?
+(set: $capOriginKnown to true)
 
 [[Продолжить->PatronOneTopics]]
 
@@ -513,18 +593,18 @@ tw-hook[name="selected"] {
 (set: $card to false)(set: $cap to true)(set: $item to "")
 (text-colour: #8e4234)[Майкл:] — Слушайте, а как насчёт обмена? У меня тут есть одна вещица.
 
-(text-colour: #62632c)[Посетитель:] — Погоди-ка… Это автограф Джона Доу?!
+(text-colour: #62632c)[Бобби:] — Погоди-ка… Это автограф Джона Доу?!
 
 (text-colour: #8e4234)[Майкл:] — Ну да. Хотите?
 
-(text-colour: #62632c)[Посетитель:] — Ещё бы! Забирай кепку!
+(text-colour: #62632c)[Бобби:] — Ещё бы! Забирай кепку!
 
 [[Продолжить->PatronOneTradeEnd]]
 
 :: PatronOneTradeEnd
 (text-colour: #8e4234)[Майкл:] — Договорились.
 
-(text-colour: #62632c)[Посетитель:] — Ну, парень, ты мне сегодня день сделал. Пойду похвастаюсь приятелям!
+(text-colour: #62632c)[Бобби:] — Ну, парень, ты мне сегодня день сделал. Пойду похвастаюсь приятелям!
 
 Посетитель покидает кафе.
 
@@ -580,79 +660,118 @@ tw-hook[name="selected"] {
 (if: $item is "wallet" and $bikeBroken and $wallet and not $paid)[(go-to: "MechanicPay")]
 (if: not ($item is "") and not ($item is "wallet"))[Не думаю, что это здесь пригодится.]
 (if: $item is "wallet" and not $bikeBroken)[Сейчас платить за ремонт рано.]
-(if: $item is "")[Мужчина в рабочей одежде. Руки перепачканы чем-то похожим на машинное масло. Может, мне сегодня всё-таки повезло?
+(if: $item is "")[Мужчина в рабочей одежде. Руки перепачканы машинным маслом. На вид лет сорок, может, чуть больше.
 
 [[Пообщаться->MechanicTalk]]
 [[Не мешать->CafeTalk]]]
 (if: $item is not "")[[[Вернуться->CafeTalk]]]
 
 :: MechanicTalk
-(if: $mechanicGreeted)[(text-colour: #3d4f70)[Механик:] — Ну что, парень, чего ещё?]
+(if: $mechanicGreeted)[(text-colour: #3d4f70)[Игорь:] — Ну что, парень, чего ещё?
+
+(display: "MechanicTopics")]
 (if: not $mechanicGreeted)[(text-colour: #8e4234)[Майкл:] — Здравствуйте.
 
-(text-colour: #3d4f70)[Механик:] — Здорово. Чего хотел?
-(set: $mechanicGreeted to true)]
+(text-colour: #3d4f70)[Посетитель:] — Добрый день, молодой человек.
 
-(display: "MechanicTopics")
+(text-colour: #8e4234)[Майкл:] — Майкл. А вас как зовут?
+
+(text-colour: #3d4f70)[Посетитель:] — Игорь.
+
+[[Продолжить->MechanicMeetEnd]]]
+
+:: MechanicMeetEnd
+(text-colour: #8e4234)[Майкл:] — Игорь?
+
+(text-colour: #3d4f70)[Игорь:] — Да. Что-то не так?
+
+//Странно. У него довольно сильный русский акцент.//
+(set: $mechanicGreeted to true)
+
+[[Продолжить->MechanicTopics]]
 
 :: MechanicTopics
-[[Вы случайно не механик?->MechanicBike]]
+[[А откуда здесь русский?->MechanicOrigin]]
+(if: $mechanicProfessionKnown)[[[Проблемы с мотоциклом->MechanicBike]]]
 [[Знаете Чака?->MechanicChuck]]
 (if: $bikeBroken and not $fixed)[[[Мотоцикл не заводится->MechanicBroken]]]
 [[Уйти->CafeTalk]]
 
+:: MechanicOrigin
+(text-colour: #8e4234)[Майкл:] — А откуда здесь вообще русский?
+
+(text-colour: #3d4f70)[Игорь:] — Иммигрировал. В Союзе инженером работал. Здесь занимаюсь чем приходится.
+
+(text-colour: #8e4234)[Майкл:] — И чем именно?
+
+[[Продолжить->MechanicOriginEnd]]
+
+:: MechanicOriginEnd
+(text-colour: #3d4f70)[Игорь:] — Машины чиню. Своя небольшая мастерская здесь есть.
+
+(text-colour: #8e4234)[Майкл:] — Вот это мне повезло.
+(set: $mechanicProfessionKnown to true)
+
+[[Продолжить->MechanicTopics]]
+
 :: MechanicBike
-(text-colour: #8e4234)[Майкл:] — Вы случайно не механик?
+(text-colour: #8e4234)[Майкл:] — У меня, кстати, с байком что-то не так. Дымит, трясётся, звуки какие-то странные издаёт.
 
-(text-colour: #3d4f70)[Механик:] — Механик. А что?
+(text-colour: #3d4f70)[Игорь:] — Давно началось?
 
-(text-colour: #8e4234)[Майкл:] — У меня с байком что-то не то. Звуки странные, вибрации, да и дымит он сильнее обычного.
+(text-colour: #8e4234)[Майкл:] — Сегодня, пока сюда ехал.
 
-(text-colour: #3d4f70)[Механик:] — Заезжай ко мне в мастерскую попозже. Посмотрю, что с твоим железным конём.
+(text-colour: #3d4f70)[Игорь:] — Ну, ты заезжай ко мне в мастерскую после обеда. Посмотрим, что у тебя там.
 
-(text-colour: #8e4234)[Майкл:] — Хорошо, спасибо.
+(text-colour: #8e4234)[Майкл:] — Спасибо. Загляну, как только закончу здесь свои дела.
 
 [[Продолжить->MechanicTopics]]
 
 :: MechanicChuck
-(text-colour: #8e4234)[Майкл:] — Вы Чака Никклза знаете?
+(text-colour: #8e4234)[Майкл:] — Вы случайно не знаете Чака Никклза?
 
-(text-colour: #3d4f70)[Механик:] — Кто ж его тут не знает? Раньше нормальным мужиком был. Сейчас сам видишь, во что превратился.
+(text-colour: #3d4f70)[Игорь:] — Нет, не знаю.
 
-(text-colour: #8e4234)[Майкл:] — Понятно.
+(text-colour: #8e4234)[Майкл:] — Странно. Тут вроде все друг друга знают.
+
+(text-colour: #3d4f70)[Игорь:] — Я здесь всего два года живу. Не со всеми ещё знаком.
+
+(text-colour: #8e4234)[Майкл:] — Понятно. Ладно, спасибо.
 
 [[Продолжить->MechanicTopics]]
 
 :: MechanicBroken
-(if: not $paid)[(text-colour: #8e4234)[Майкл:] — Слушайте, мой байк совсем заглох. Даже завести его не могу.
+(if: not $paid)[(text-colour: #8e4234)[Майкл:] — Игорь, тут такое дело… Байк больше не заводится.
 
-(text-colour: #3d4f70)[Механик:] — А я ведь говорил заехать в мастерскую.
+(text-colour: #3d4f70)[Игорь:] — Ну вот. А я говорил, что посмотреть надо.
 
-(text-colour: #8e4234)[Майкл:] — Да я теперь до неё не доеду. Может, поможете?
+(text-colour: #8e4234)[Майкл:] — Может, выйдете на минутку?
 
-(text-colour: #3d4f70)[Механик:] — Парень, у меня обед. Да и бесплатно я не работаю.
+(text-colour: #3d4f70)[Игорь:] — Молодой человек, у меня обед. Единственное время за день, когда могу спокойно посидеть. И бесплатно я всё равно не работаю.
 
-(text-colour: #8e4234)[Майкл:] — Понятно…]
+(text-colour: #8e4234)[Майкл:] — М-да…]
 (if: $paid)[(text-colour: #8e4234)[Майкл:] — Так что мне делать с байком?
 
-(text-colour: #3d4f70)[Механик:] — Возвращайся к мотоциклу и попробуй разобраться с инструментами. Если повезёт, ещё сегодня отсюда уедешь.]
+(text-colour: #3d4f70)[Игорь:] — Возвращайся к мотоциклу и попробуй разобраться с инструментами. Если повезёт, ещё сегодня отсюда уедешь.]
 
 [[Продолжить->MechanicTopics]]
 
 :: MechanicPay
 (set: $wallet to false)(set: $tool to true)(set: $paid to true)(set: $item to "")
-(text-colour: #8e4234)[Майкл:] — А если так?
+(text-colour: #8e4234)[Майкл:] — Может, это вас переубедит?
 
-(text-colour: #3d4f70)[Механик:] — Ну, это уже другой разговор. Но обедать я всё равно не закончил.
+(text-colour: #3d4f70)[Игорь:] — Хм… Ладно. Только обедать я ещё не закончил.
 
 (text-colour: #8e4234)[Майкл:] — И что мне делать?
 
 [[Продолжить->MechanicPayEnd]]
 
 :: MechanicPayEnd
-(text-colour: #3d4f70)[Механик:] — Держи инструменты. Судя по тому, что ты рассказал, ничего особо сложного там быть не должно. Попробуй сам. Если не получится — подходи, подскажу.
+(text-colour: #3d4f70)[Игорь:] — Вот, держи инструменты. Объясню тебе, что делать. Руки есть?
 
-(text-colour: #8e4234)[Майкл:] — Ладно. Спасибо.
+(text-colour: #8e4234)[Майкл:] — Вроде бы.
+
+(text-colour: #3d4f70)[Игорь:] — Ну вот. Значит, справишься.
 
 //Получен инструмент.//
 
