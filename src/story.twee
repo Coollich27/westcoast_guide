@@ -350,6 +350,26 @@ body.scene-mode #story .scene-inventory a {
 .scene-world { position: absolute; inset: 0; background-size: 100% 100%; }
 .has-conversation .scene-world { filter: blur(5px); }
 .has-conversation .scene-object.is-npc { visibility: hidden; }
+.scene-intro, .scene-ending {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 90px 340px;
+  background: #000;
+  color: #fff8ec;
+  font: 32px/1.6 Georgia, serif;
+}
+.scene-intro > * { animation: intro-reveal .8s both; }
+.scene-intro > :nth-child(2) { animation-delay: .6s; }
+.scene-intro > :nth-child(3) { animation-delay: 1.2s; }
+.scene-intro > :nth-child(4) { animation-delay: 1.8s; }
+.scene-intro > :nth-child(5) { animation-delay: 2.4s; }
+@keyframes intro-reveal {
+  from { opacity: 0; pointer-events: none; visibility: hidden; }
+  to { opacity: 1; visibility: visible; }
+}
+@media (prefers-reduced-motion: reduce) { .scene-intro > * { animation: none; } }
 .scene-history {
   position: absolute; z-index: 40; inset: 12% 18%; overflow: auto; overscroll-behavior: contain;
   padding: 28px; color: #fff8ec; background: #251d19; border: 1px solid #b98672;
@@ -422,30 +442,65 @@ window.WestcoastScenes = {
       cafeObject('menu', 'Осмотреть вывеску с меню', 'inspect', 'CafeMenuSign', 1125, 135, 340, 170, 'menu'),
       cafeObject('people', 'Осмотреть людей', 'inspect', 'CafePeople', 720, 650, 400, 180, 'table'),
       cafeObject('exit', 'Вернуться на улицу', 'travel', 'Road', 1605, 315, 238, 480, 'door'),
-      cafeObject('bobby', v => v.patronOneGreeted ? 'Поговорить с Бобби' : 'Поговорить с человеком в жёлтой кепке', 'travel', 'PatronOne', 335, 495, 200, 300, 'bobby', v => !v.cap),
-      cafeObject('tired', 'Поговорить с усталым человеком', 'travel', 'PatronTwo', 595, 430, 180, 260, 'tired'),
-      cafeObject('mechanic', v => v.mechanicGreeted ? 'Поговорить с Игорем' : 'Поговорить с человеком за барным столиком', 'travel', 'Mechanic', 1145, 380, 185, 280, 'mechanic'),
+      cafeObject('bobby', v => v.patronOneGreeted ? 'Поговорить с Бобби' : 'Поговорить с человеком в жёлтой кепке', 'npc', 'PatronOneTalk', 335, 495, 200, 300, 'bobby', v => !v.cap, 'PatronOne'),
+      cafeObject('tired', 'Поговорить с усталым человеком', 'npc', 'PatronTwoTalk', 595, 430, 180, 260, 'tired', null, 'PatronTwo'),
+      cafeObject('mechanic', v => v.mechanicGreeted ? 'Поговорить с Игорем' : 'Поговорить с человеком за барным столиком', 'npc', 'MechanicTalk', 1145, 380, 185, 280, 'mechanic', null, 'Mechanic'),
       cafeObject('kristin', v => v.kristinKnown ? 'Поговорить с Кристин' : 'Поговорить с официанткой', 'npc', 'KristinTalk', 1390, 420, 190, 335, 'kristin')
     ]
-  }
+  },
+  Backyard: {
+    background: 'assets/backyard/background.svg',
+    inspectionExits: ['Backyard'],
+    objects: [
+      sceneObject('backyard', 'trash', 'Осмотреть кучу мусора', 'inspect', 'TrashPile', 148, 625, 440, 265, 'trash'),
+      sceneObject('backyard', 'container', 'Осмотреть контейнер', 'inspect', 'Container', 616, 400, 565, 420, 'container'),
+      sceneObject('backyard', 'chuck', 'Поговорить с Чаком', 'npc', v => v.chuckMet ? 'Chuck' : 'ChuckFirst', 1235, 470, 240, 430, 'chuck', v => v.chuckOut, 'Chuck'),
+      sceneObject('backyard', 'road', 'Вернуться на улицу', 'travel', 'Road', 25, 300, 235, 280, 'road-exit'),
+      sceneObject('backyard', 'cafe', 'Войти в кафе', 'travel', 'Cafe', 1585, 300, 275, 500, 'cafe-door')
+    ]
+  },
+  Start: {},
+  Prologue: { background: 'assets/story/prologue-road.svg', entry: 'PrologueText', nextScene: 'PrologueSearch' },
+  PrologueSearch: { background: 'assets/story/prologue-house.svg', entry: 'PrologueSearchText', nextScene: 'PrologueRide' },
+  PrologueRide: { background: 'assets/story/prologue-ride.svg', entry: 'PrologueRideText', nextScene: 'Road' },
+  Finale: { background: 'assets/road/background.svg', entry: 'FinaleLines', nextScene: 'Epilogue' },
+  Epilogue: { background: 'assets/story/epilogue.svg', entry: 'EpilogueText', nextScene: 'EndScreen' },
+  EndScreen: {}
 };
+window.WestcoastScenes.Finale.objects = window.WestcoastScenes.Road.objects;
 
-function cafeObject(id, name, type, passage, x, y, width, height, image, visible) {
-  return { id: `cafe-${id}`, name, x, y, width, height, image: `assets/cafe/${image}.svg`, visible, action: { type, passage } };
+function sceneObject(area, id, name, type, passage, x, y, width, height, image, visible, itemPassage) {
+  return { id: `${area}-${id}`, name, x, y, width, height, image: `assets/${area}/${image}.svg`, visible, action: { type, passage, itemPassage } };
 }
 
+function cafeObject(...args) { return sceneObject('cafe', ...args); }
+
+function dialogue(portrait, topics, repeatKey, end = 'Cafe') {
+  return { playerPortrait: 'assets/dialogue/michael.svg', portrait: `assets/dialogue/${portrait}.svg`, topics, repeatKey, end };
+}
 const sceneConversations = {
-  KristinTalk: {
-    playerPortrait: 'assets/cafe/michael.svg', portrait: 'assets/cafe/kristin.svg',
-    topics: 'KristinTopics', repeatKey: 'kristin',
-    end: 'CafeTalk'
-  }
+  KristinTalk: dialogue('kristin', 'KristinTopics', 'kristin', 'CafeTalk'),
+  PatronOneTalk: dialogue('bobby', 'PatronOneTopics', 'bobby'),
+  PatronOneTrade: dialogue('bobby'),
+  PatronTwoTalk: dialogue('tired', 'PatronTwoTalk', 'tired'),
+  MechanicTalk: dialogue('mechanic', 'MechanicTopics', 'mechanic'),
+  MechanicPay: dialogue('mechanic', 'MechanicTopics', 'mechanic'),
+  ChuckFirst: dialogue('chuck'),
+  MemoryPhoto: dialogue('chuck'),
+  MemorySteak: dialogue('chuck'),
+  MemoryCap: dialogue('chuck'),
+  FinaleLines: dialogue('chuck')
 };
 
 // Render each reached passage once. Keep its original macros, links and author text.
 function scenePassage(name) {
   const content = document.createElement('div');
-  new Wikifier(content, Story.get(name).processText());
+  const source = Story.get(name).processText();
+  // Keep the original conditions, but follow redirects inside the current scene.
+  const markup = source.replace(/<<goto "([\w-]+)">>/g, '<span data-scene-next="$1"></span>');
+  new Wikifier(content, markup);
+  const redirect = content.querySelector('[data-scene-next]')?.dataset.sceneNext;
+  if (redirect) return { redirect };
   const choices = [...content.querySelectorAll('a[data-passage]')].map(link => {
     const choice = { text: link.textContent, passage: link.dataset.passage };
     link.remove();
@@ -514,7 +569,9 @@ function scenePassage(name) {
       return entry;
     });
     const message = root.querySelector('.scene-message');
-    const arrival = message.textContent.trim();
+    const arrival = message.innerHTML.split(/<br\s*\/?>/i)
+      .map(fragment => Object.assign(document.createElement('div'), { innerHTML: fragment }).textContent.trim())
+      .filter(Boolean);
     message.replaceChildren();
     const back = document.createElement('button');
     back.type = 'button'; back.textContent = '←'; back.setAttribute('aria-label', 'Назад');
@@ -556,7 +613,7 @@ function scenePassage(name) {
     stage.append(portraits, history);
     message.hidden = true;
     let sequence = null, index = 0, hovered = null;
-    let conversation = null;
+    let conversation = null, review = null;
     const busy = () => sequence || conversation || !choices.hidden;
     const sceneExit = new Set(scene.inspectionExits || []);
     function show(i) {
@@ -598,15 +655,18 @@ function scenePassage(name) {
     function endInteraction() {
       sequence = null;
       conversation = null;
+      review = null;
       history.hidden = historyToggle.hidden = portraits.hidden = choices.hidden = message.hidden = true;
       root.classList.remove('has-dialogue', 'has-conversation');
       message.classList.remove('is-conversation');
       next.disabled = false;
       refreshObjects();
     }
-    function openChoices(options) {
+    function openChoices(options, preceding) {
       choices.replaceChildren();
-      back.disabled = next.disabled = true;
+      review = preceding;
+      back.disabled = !review;
+      next.disabled = true;
       choices.hidden = false;
       message.hidden = false;
       root.classList.add('has-dialogue');
@@ -619,11 +679,12 @@ function scenePassage(name) {
         button.addEventListener('click', () => {
           if (!history.hidden) return;
           choices.hidden = true;
+          review = null;
           next.disabled = false;
           if (conversation && option.text === 'Уйти' && option.passage === conversation.end) {
             endInteraction();
           } else {
-            if (conversation) {
+            if (conversation?.repeatKey) {
               const used = State.variables.sceneDialogueUsed ??= {};
               const topics = used[conversation.repeatKey] ??= [];
               if (!topics.includes(option.passage)) topics.push(option.passage);
@@ -635,6 +696,11 @@ function scenePassage(name) {
       }
     }
     function playScenePassage(name, previous) {
+      if (name === 'Chuck' && !State.variables.item && !State.variables.chuckMet) name = 'ChuckFirst';
+      if (scene.nextScene === name || (name === 'Road' && State.passage === 'Backyard')) {
+        Engine.play(name);
+        return;
+      }
       if (sceneExit.has(name)) { endInteraction(); return; }
       const config = sceneConversations[name];
       if (config && !conversation) {
@@ -646,18 +712,21 @@ function scenePassage(name) {
         message.classList.add('is-conversation');
       }
       const page = scenePassage(name);
+      if (page.redirect) { playScenePassage(page.redirect, previous); return; }
       const follow = page.choices.find(option => option.text === 'Продолжить');
       const finish = () => {
+        const preceding = sequence;
         if (follow && follow.passage !== conversation?.topics) {
           playScenePassage(follow.passage, sequence);
-        } else if (conversation) {
+        } else if (follow && conversation?.topics) {
           sequence = null;
-          openChoices(scenePassage(conversation.topics).choices);
+          openChoices(scenePassage(conversation.topics).choices, preceding);
         } else {
           sequence = null;
           const options = page.choices.filter(option => !sceneExit.has(option.passage) && option !== follow);
-          // Keep the original refusal/return choice when it accompanies an action.
-          if (options.length) openChoices(page.choices);
+          if (options.length || (conversation?.topics && page.choices.some(option => option.text === 'Уйти'))) {
+            openChoices(page.choices, preceding);
+          }
           else endInteraction();
         }
       };
@@ -684,9 +753,30 @@ function scenePassage(name) {
       if (action.type === 'travel') Engine.play(action.passage);
       else if (action.type === 'sequence') start(action.run(State.variables));
       else if (action.type === 'inspect') playScenePassage(action.passage);
-      else if (action.type === 'npc') playScenePassage(action.passage);
+      else if (action.type === 'npc') {
+        const v = State.variables;
+        const target = v.item && action.itemPassage ? action.itemPassage : action.passage;
+        playScenePassage(typeof target === 'function' ? target(v) : target);
+      }
     }
-    back.addEventListener('click', () => { if (sequence && history.hidden && index > 0) show(index - 1); });
+    back.addEventListener('click', () => {
+      if (!history.hidden) return;
+      if (sequence && index > 0) show(index - 1);
+      else if (!sequence && review) {
+        const previous = review;
+        const options = [...choices.children];
+        choices.hidden = true;
+        next.disabled = false;
+        sequence = { ...previous, onEnd: () => {
+          sequence = null;
+          choices.replaceChildren(...options);
+          choices.hidden = false;
+          back.disabled = false;
+          next.disabled = true;
+        } };
+        show(sequence.steps.length - 1);
+      }
+    });
     next.addEventListener('click', forward);
     historyToggle.addEventListener('click', () => {
       historyLines.replaceChildren(...conversation.history.map(step => {
@@ -720,7 +810,8 @@ function scenePassage(name) {
         ev.stopPropagation();
       }
     }, true);
-    if (arrival) start({ steps: [{ text: arrival }] });
+    if (scene.entry) playScenePassage(scene.entry);
+    else if (arrival.length) start({ steps: arrival.map(text => ({ text })) });
     function resize() {
       const scale = Math.min(root.clientWidth / W, root.clientHeight / H);
       stage.style.transform = `scale(${scale})`;
@@ -798,17 +889,28 @@ function scenePassage(name) {
 
 :: Start
 <<set $place = "Road">><<set $item = "">><<set $map = true>><<set $card = true>><<set $wallet = false>><<set $porridge = false>><<set $photo = false>><<set $steak = false>><<set $cap = false>><<set $tool = false>><<set $clue = false>><<set $noteRead = false>><<set $wallSeen = false>><<set $cafeAsked = false>><<set $chuckOut = false>><<set $chuckMet = false>><<set $photoUsed = false>><<set $steakUsed = false>><<set $capUsed = false>><<set $attemptOver = false>><<set $bikeBroken = false>><<set $paid = false>><<set $fixed = false>><<set $roadSeen = false>><<set $bikeSeen = false>><<set $binSeen = false>><<set $chuckInfo = false>><<set $yardBeforeInfoSeen = false>><<set $yardAfterInfoSeen = false>><<set $kristinKnown = false>><<set $kristinGreeted = false>><<set $patronOneGreeted = false>><<set $capOriginKnown = false>><<set $mechanicGreeted = false>><<set $mechanicProfessionKnown = false>><<set $tiredGreeted = false>><<set $tiredChuckAsked = false>><<set $tiredMoodAsked = false>>
-В этой игре вы играете за Майкла Пилигрима — молодого парня, которому недавно исполнилось 18 лет.
+<<set $cafeSeen = false>><<set $backyardSeen = false>>
+<div class="game-scene" data-scene="Start">
+<div class="scene-overlay scene-intro">
+<<nobr>>
+<p>В этой игре вы играете за Майкла Пилигрима — молодого парня, которому недавно исполнилось 18 лет.</p>
 
-Незадолго до начала событий игры Майкл неожиданно узнал, что давно исчезнувший из его жизни отец завещал ему мотоцикл, чёрную кожаную куртку и карту-путеводитель по западному побережью Америки.
+<p>Незадолго до начала событий игры Майкл неожиданно узнал, что давно исчезнувший из его жизни отец завещал ему мотоцикл, чёрную кожаную куртку и карту-путеводитель по западному побережью Америки.</p>
 
-Майклу предстоит посетить все отмеченные на карте места, разыскать друзей отца и сообщить им о его гибели. Взамен он получит части кодовой фразы, необходимой для открытия банковского сейфа, который ждёт его в конце путешествия.
+<p>Майклу предстоит посетить все отмеченные на карте места, разыскать друзей отца и сообщить им о его гибели. Взамен он получит части кодовой фразы, необходимой для открытия банковского сейфа, который ждёт его в конце путешествия.</p>
 
-Эта игра представляет собой небольшой эпизод из его большого путешествия.
+<p>Эта игра представляет собой небольшой эпизод из его большого путешествия.</p>
 
-[[Приступить->Prologue]]
+<div>[[Приступить->Prologue]]</div>
+<</nobr>>
+</div>
+<div class="scene-overlay scene-message"></div>
+</div>
 
 :: Prologue
+<div class="game-scene" data-scene="Prologue"><div class="scene-overlay scene-message"></div></div>
+
+:: PrologueText
 Весь вчерашний день я добирался от мотеля до этого захолустья под названием Санни-Бей. Городок меньше моего и, наверное, ещё менее известный.
 
 Судя по записке, здесь живёт приятель батька — Чак Никклз. Спасибо, батёк, что на этот раз хотя бы адрес написал.
@@ -818,6 +920,9 @@ function scenePassage(name) {
 [[Продолжить->PrologueSearch]]
 
 :: PrologueSearch
+<div class="game-scene" data-scene="PrologueSearch"><div class="scene-overlay scene-message"></div></div>
+
+:: PrologueSearchText
 Приехав к дому, я обнаружил, что в нём живут другие люди — молодая пара. Я поспрашивал их о прежнем хозяине. Хвала небесам, здесь все друг друга знают, в том числе и местного бомжа по прозвищу Безумный Бедняга Чак, чей магазин спортинвентаря сгорел лет пять-шесть назад, а долги, к сожалению, нет.
 
 Ребята сказали, что теперь мне нужно ехать к кафе «У Фло», которое находится где-то на трассе. Мол, там он теперь и околачивается.
@@ -827,6 +932,9 @@ function scenePassage(name) {
 [[Продолжить->PrologueRide]]
 
 :: PrologueRide
+<div class="game-scene" data-scene="PrologueRide"><div class="scene-overlay scene-message"></div></div>
+
+:: PrologueRideText
 Вновь сев на байк и направившись к этому кафе, я почувствовал, что с ним что-то не так. Не те вибрации, не те звуки, да и дыма из выхлопной трубы стало слишком много.
 
 После того как разберусь с этим Чаком, нужно будет заехать к механику. Надеюсь, он тут есть, иначе придётся молиться, чтобы байк не заглох где-нибудь по дороге к следующему месту назначения.
@@ -857,20 +965,19 @@ function scenePassage(name) {
 
 :: Backyard
 <<set $place = "Backyard">>
-<h2>Задний двор</h2>
-Задний двор. Пахнет тут явно не стейками.
+<div class="game-scene" data-scene="Backyard">
+<div class="scene-overlay scene-title">Задний двор</div>
+<div class="scene-overlay scene-message">
+<<if ! $backyardSeen>>Задний двор. Пахнет тут явно не стейками.<</if>>
 <<if ! $chuckInfo && ! $yardBeforeInfoSeen>>Хм… Чака здесь вроде бы нет. Может, спросить у местных в кафе? Или осмотреться здесь повнимательнее.
 <<set $yardBeforeInfoSeen = true>><</if>>
 <<if $chuckInfo && ! $yardAfterInfoSeen && ! $chuckOut>>Официантка сказала мне, что Чак живёт вон в том контейнере. И чтобы его выманить, нужно просто поставить кашу у бака и сказать, что принёс обед.
 <<set $yardAfterInfoSeen = true>><</if>>
-<<if $chuckOut>>Чак находится рядом с контейнером.<</if>>
-<<include "Selection">>
-[[Осмотреть кучу мусора->TrashPile]]
-[[Осмотреть контейнер->Container]]
-<<if $chuckOut>>[[Поговорить с Чаком->Chuck]]<</if>>
-[[Вернуться на улицу->Road]]
-[[Войти в кафе->Cafe]]
-<div id="inventory">[[Инвентарь->Inventory]]</div>
+</div>
+<div class="scene-overlay scene-inventory">[[Инвентарь->Inventory]]</div>
+<div class="scene-overlay scene-selection"><<include "Selection">></div>
+</div>
+<<set $backyardSeen = true>>
 
 :: Inventory
 <h2>Инвентарь</h2>
@@ -1669,6 +1776,9 @@ function scenePassage(name) {
 [[Вернуться в инвентарь->Inventory]]
 
 :: Finale
+<div class="game-scene" data-scene="Finale"><div class="scene-overlay scene-message"></div></div>
+
+:: FinaleLines
 Я повернул ключ и нажал на кнопку стартера.
 
 Раздался знакомый рёв двигателя.
@@ -1738,6 +1848,9 @@ function scenePassage(name) {
 [[Продолжить->Epilogue]]
 
 :: Epilogue
+<div class="game-scene" data-scene="Epilogue"><div class="scene-overlay scene-message"></div></div>
+
+:: EpilogueText
 Я вновь выехал на трассу, оставив Санни-Бей позади.
 
 Ещё одно место на карте. Ещё одна часть кодовой фразы. Ещё один человек, который, кажется, знал моего отца лучше, чем я сам.
@@ -1747,6 +1860,7 @@ function scenePassage(name) {
 [[Продолжить->EndScreen]]
 
 :: EndScreen
+<div class="game-scene" data-scene="EndScreen"><div class="scene-overlay scene-ending">
 <h1>WESTCOAST GUIDE</h1>
 
 Путешествие продолжается…
@@ -1754,3 +1868,4 @@ function scenePassage(name) {
 Спасибо за прохождение!
 
 [[Вернуться в главное меню->Start]]
+</div><div class="scene-overlay scene-message"></div></div>
