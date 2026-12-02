@@ -311,6 +311,30 @@ body.scene-mode #story .scene-inventory a {
 
 .scene-message button:disabled { opacity: .35; cursor: default; }
 
+.scene-message.is-conversation { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; }
+.scene-message[hidden] { display: none; }
+.scene-speaker { display: block; color: #f3c28e; font: bold 24px Arial, sans-serif; }
+.scene-choices { grid-column: 2; display: grid; gap: 8px; max-height: 255px; overflow-y: auto; }
+.scene-choices button, .scene-history button, .scene-message .scene-history-toggle {
+  width: auto; height: auto; padding: 8px 14px; font: 22px/1.3 Arial, sans-serif;
+}
+.scene-choices button { text-align: left; }
+.scene-history-toggle { grid-column: 2; justify-self: end; }
+.scene-choices button.is-used { background: #d3cfca; color: #4a4643; }
+.scene-portraits { position: absolute; inset: 0; z-index: 25; pointer-events: none; }
+.scene-portraits[hidden], .scene-choices[hidden], .scene-history[hidden], .scene-history-toggle[hidden],
+.game-scene.has-conversation .scene-inventory { display: none; }
+.scene-portraits img { position: absolute; bottom: 80px; width: 460px; filter: brightness(.72); }
+.scene-portraits img:first-child { left: 36px; }
+.scene-portraits img:last-child { right: 36px; }
+.scene-portraits img.is-speaking { filter: none; }
+.scene-history {
+  position: absolute; z-index: 40; inset: 12% 18%; overflow: auto; overscroll-behavior: contain;
+  padding: 28px; color: #fff8ec; background: #251d19; border: 1px solid #b98672;
+  font: 24px/1.4 Arial, sans-serif;
+}
+.scene-history button { position: sticky; top: 0; }
+
 .game-scene.has-dialogue .scene-object,
 .game-scene.has-dialogue .scene-inventory,
 .game-scene.has-dialogue .scene-selection {
@@ -366,8 +390,59 @@ window.WestcoastScenes = {
       { id: 'road-door', name: 'Войти в кафе', image: 'assets/road/door.svg', x: 1195, y: 390, width: 280, height: 420, hitPolygon: [[.05,0],[.95,0],[.95,1],[.05,1]], action: { type: 'travel', passage: 'Cafe' } },
       { id: 'road-backyard', name: 'Пройти на задний двор', image: 'assets/road/backyard.svg', x: 1680, y: 380, width: 190, height: 390, hitPolygon: [[.15,.05],[.86,.05],[.86,.95],[.15,.95]], action: { type: 'travel', passage: 'Backyard' } }
     ]
+  },
+  Cafe: {
+    background: 'assets/cafe/background.svg',
+    inspectionExits: ['Cafe', 'CafeLook', 'CafeTalk'],
+    objects: [
+      cafeObject('interior', 'Осмотреть кафе', 'inspect', 'CafeInterior', 85, 180, 236, 195, 'decor'),
+      cafeObject('wall', 'Осмотреть стену с фотографиями', 'inspect', 'CafeWallIntro', 387, 155, 385, 205, 'photos'),
+      cafeObject('menu', 'Осмотреть вывеску с меню', 'inspect', 'CafeMenuSign', 1125, 135, 340, 170, 'menu'),
+      cafeObject('people', 'Осмотреть людей', 'inspect', 'CafePeople', 720, 650, 400, 180, 'table'),
+      cafeObject('exit', 'Вернуться на улицу', 'travel', 'Road', 1605, 315, 238, 480, 'door'),
+      cafeObject('bobby', v => v.patronOneGreeted ? 'Поговорить с Бобби' : 'Поговорить с человеком в жёлтой кепке', 'travel', 'PatronOne', 335, 495, 200, 300, 'bobby', v => !v.cap),
+      cafeObject('tired', 'Поговорить с усталым человеком', 'travel', 'PatronTwo', 595, 430, 180, 260, 'tired'),
+      cafeObject('mechanic', v => v.mechanicGreeted ? 'Поговорить с Игорем' : 'Поговорить с человеком за барным столиком', 'travel', 'Mechanic', 1145, 380, 185, 280, 'mechanic'),
+      cafeObject('kristin', v => v.kristinKnown ? 'Поговорить с Кристин' : 'Поговорить с официанткой', 'inspect', 'Kristin', 1390, 420, 190, 335, 'kristin')
+    ]
   }
 };
+
+function cafeObject(id, name, type, passage, x, y, width, height, image, visible) {
+  return { id: `cafe-${id}`, name, x, y, width, height, image: `assets/cafe/${image}.svg`, visible, action: { type, passage } };
+}
+
+const sceneConversations = {
+  KristinTalk: {
+    playerPortrait: 'assets/cafe/michael.svg', portrait: 'assets/cafe/kristin.svg',
+    topics: 'KristinTopics', repeatKey: 'kristin',
+    end: 'CafeTalk'
+  }
+};
+
+// Render each reached passage once. Keep its original macros, links and author text.
+function scenePassage(name) {
+  const content = document.createElement('div');
+  new Wikifier(content, Story.get(name).processText());
+  const choices = [...content.querySelectorAll('a[data-passage]')].map(link => {
+    const choice = { text: link.textContent, passage: link.dataset.passage };
+    link.remove();
+    return choice;
+  });
+  const steps = content.innerHTML.split(/<br\s*\/?>/i).flatMap(html => {
+    const part = document.createElement('div');
+    part.innerHTML = html.trim();
+    if (!part.textContent.trim()) return [];
+    const label = part.firstElementChild;
+    if (label?.matches('span') && label.textContent.endsWith(':')) {
+      const speaker = label.textContent.slice(0, -1);
+      label.remove();
+      return [{ speaker, text: part.textContent.trim().replace(/^—\s*/, '') }];
+    }
+    return [{ html: part.innerHTML, speaker: part.querySelector('em') ? '' : 'Майкл' }];
+  });
+  return { steps, choices };
+}
 
 (function () {
   const W = 1920, H = 1080;
@@ -395,7 +470,7 @@ window.WestcoastScenes = {
       button.type = 'button';
       button.className = 'scene-object';
       button.id = o.id;
-      button.setAttribute('aria-label', o.name);
+      button.setAttribute('aria-label', typeof o.name === 'function' ? o.name(State.variables) : o.name);
       button.style.cssText = `left:${o.x}px;top:${o.y}px;width:${o.width}px;height:${o.height}px`;
       const img = document.createElement('img');
       img.src = o.image;
@@ -405,7 +480,7 @@ window.WestcoastScenes = {
       const entry = { ...o, button, img, enabled: !o.enabled || o.enabled(State.variables) };
       if (!entry.enabled) button.classList.add('is-disabled');
       button.addEventListener('keydown', ev => {
-        if ((ev.key === 'Enter' || ev.key === ' ') && entry.enabled && !sequence) {
+        if ((ev.key === 'Enter' || ev.key === ' ') && entry.enabled && !busy()) {
           ev.preventDefault();
           activate(entry);
         }
@@ -421,18 +496,55 @@ window.WestcoastScenes = {
     line.className = 'scene-message-text';
     const next = document.createElement('button');
     next.type = 'button'; next.textContent = '→'; next.setAttribute('aria-label', 'Вперёд');
-    message.append(back, line, next);
+    const speaker = document.createElement('strong');
+    speaker.className = 'scene-speaker';
+    const speech = document.createElement('div');
+    speech.setAttribute('aria-live', 'polite');
+    speech.append(speaker, line);
+    const choices = document.createElement('div');
+    choices.className = 'scene-choices';
+    choices.hidden = true;
+    const historyToggle = document.createElement('button');
+    historyToggle.type = 'button';
+    historyToggle.className = 'scene-history-toggle';
+    historyToggle.textContent = 'История';
+    historyToggle.hidden = true;
+    message.append(back, speech, next, choices, historyToggle);
+    const portraits = document.createElement('div');
+    portraits.className = 'scene-portraits';
+    portraits.hidden = true;
+    const michael = document.createElement('img');
+    const partner = document.createElement('img');
+    michael.alt = partner.alt = '';
+    portraits.append(michael, partner);
+    const history = document.createElement('section');
+    history.className = 'scene-history';
+    history.setAttribute('aria-label', 'История диалога');
+    history.hidden = true;
+    const historyClose = document.createElement('button');
+    historyClose.type = 'button';
+    historyClose.textContent = 'Закрыть историю';
+    const historyLines = document.createElement('ol');
+    history.append(historyClose, historyLines);
+    stage.append(portraits, history);
     message.hidden = true;
     let sequence = null, index = 0, hovered = null;
+    let conversation = null;
+    const busy = () => sequence || conversation || !choices.hidden;
+    const sceneExit = new Set(scene.inspectionExits || []);
     function show(i) {
       index = i;
       const step = sequence.steps[i];
       if (!sequence.applied.has(i)) {
         sequence.applied.add(i);
         if (step.onEnter) step.onEnter();
+        if (conversation) conversation.history.push(step);
       }
       if (step.html) line.innerHTML = step.html;
       else line.textContent = step.text;
+      speaker.textContent = conversation ? (step.speaker || '') : '';
+      michael.classList.toggle('is-speaking', step.speaker === 'Майкл');
+      partner.classList.toggle('is-speaking', Boolean(step.speaker && step.speaker !== 'Майкл'));
       back.disabled = i === 0;
       message.hidden = false;
       root.classList.add('has-dialogue');
@@ -446,36 +558,128 @@ window.WestcoastScenes = {
       sequence = { ...result, applied: new Set() };
       show(0);
     }
+    function endInteraction() {
+      sequence = null;
+      conversation = null;
+      history.hidden = historyToggle.hidden = portraits.hidden = choices.hidden = message.hidden = true;
+      root.classList.remove('has-dialogue', 'has-conversation');
+      message.classList.remove('is-conversation');
+      next.disabled = false;
+      for (const o of objects) {
+        if (typeof o.name === 'function') o.button.setAttribute('aria-label', o.name(State.variables));
+      }
+    }
+    function openChoices(options) {
+      choices.replaceChildren();
+      back.disabled = next.disabled = true;
+      choices.hidden = false;
+      message.hidden = false;
+      root.classList.add('has-dialogue');
+      const state = conversation && State.variables.sceneDialogueUsed?.[conversation.repeatKey];
+      for (const option of options) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = option.text;
+        if (state?.includes(option.passage)) button.classList.add('is-used');
+        button.addEventListener('click', () => {
+          if (!history.hidden) return;
+          choices.hidden = true;
+          next.disabled = false;
+          if (conversation && option.passage === conversation.end) {
+            start({ steps: [{ speaker: 'Майкл', text: option.text }], onEnd: endInteraction });
+          } else {
+            if (conversation) {
+              const used = State.variables.sceneDialogueUsed ??= {};
+              const topics = used[conversation.repeatKey] ??= [];
+              if (!topics.includes(option.passage)) topics.push(option.passage);
+            }
+            playScenePassage(option.passage);
+          }
+        });
+        choices.append(button);
+      }
+    }
+    function playScenePassage(name, previous) {
+      if (sceneExit.has(name)) { endInteraction(); return; }
+      const config = sceneConversations[name];
+      if (config && !conversation) {
+        conversation = { ...config, history: [] };
+        michael.src = config.playerPortrait;
+        partner.src = config.portrait;
+        portraits.hidden = historyToggle.hidden = false;
+        root.classList.add('has-conversation');
+        message.classList.add('is-conversation');
+      }
+      const page = scenePassage(name);
+      const follow = page.choices.find(option => option.text === 'Продолжить');
+      const finish = () => {
+        if (follow && follow.passage !== conversation?.topics) {
+          playScenePassage(follow.passage, sequence);
+        } else if (conversation) {
+          sequence = null;
+          openChoices(scenePassage(conversation.topics).choices);
+        } else {
+          sequence = null;
+          const options = page.choices.filter(option => !sceneExit.has(option.passage) && option !== follow);
+          // Keep the original refusal/return choice when it accompanies an action.
+          if (options.length) openChoices(page.choices);
+          else endInteraction();
+        }
+      };
+      if (previous && page.steps.length) {
+        const startIndex = previous.steps.length;
+        sequence = { steps: [...previous.steps, ...page.steps], applied: previous.applied, onEnd: finish };
+        show(startIndex);
+      } else if (page.steps.length) start({ steps: page.steps, onEnd: finish });
+      else finish();
+    }
     function close() {
       const finished = sequence;
-      sequence = null;
-      message.hidden = true;
-      root.classList.remove('has-dialogue');
       if (finished.onEnd) finished.onEnd();
+      else { sequence = null; endInteraction(); }
     }
     function forward() {
-      if (!sequence) return;
+      if (!sequence || !history.hidden) return;
       if (index + 1 < sequence.steps.length) show(index + 1);
       else close();
     }
     function activate(o) {
-      if (!o.enabled || sequence) return;
+      if (!o.enabled || busy()) return;
       const action = o.action;
       if (action.type === 'travel') Engine.play(action.passage);
       else if (action.type === 'sequence') start(action.run(State.variables));
+      else if (action.type === 'inspect') playScenePassage(action.passage);
     }
-    back.addEventListener('click', () => { if (sequence && index > 0) show(index - 1); });
+    back.addEventListener('click', () => { if (sequence && history.hidden && index > 0) show(index - 1); });
     next.addEventListener('click', forward);
+    historyToggle.addEventListener('click', () => {
+      historyLines.replaceChildren(...conversation.history.map(step => {
+        const li = document.createElement('li');
+        const plain = document.createElement('div');
+        if (step.html) plain.innerHTML = step.html;
+        li.textContent = (step.speaker ? step.speaker + ': ' : '') + (step.text ?? plain.textContent);
+        return li;
+      }));
+      history.hidden = false;
+      history.scrollTop = 0;
+      message.inert = true;
+      historyClose.focus();
+    });
+    historyClose.addEventListener('click', () => {
+      history.hidden = true;
+      message.inert = false;
+      historyToggle.focus();
+    });
     const onKey = ev => {
-      if (sequence && ev.code === 'Space' && !ev.repeat) {
+      if (busy() && ev.code === 'Space' && (history.hidden || ev.target !== historyClose)) {
         ev.preventDefault();
-        forward();
+        if (!ev.repeat) forward();
       }
     };
     document.addEventListener('keydown', onKey);
     $(document).one(':passageinit', () => document.removeEventListener('keydown', onKey));
     root.addEventListener('click', ev => {
-      if (sequence && ev.target.closest('.scene-inventory, .scene-selection')) {
+      if (busy() && ev.target.closest('.scene-inventory, .scene-selection')) {
         ev.preventDefault();
         ev.stopPropagation();
       }
@@ -518,7 +722,7 @@ window.WestcoastScenes = {
       return null;
     }
     stage.addEventListener('mousemove', ev => {
-      const hit = sequence || ev.target.closest('.scene-overlay') ? null : pick(ev);
+      const hit = busy() || ev.target.closest('.scene-overlay, .scene-history') ? null : pick(ev);
       const next = hit && hit.object.enabled ? hit.object : null;
       if (hovered !== next) {
         if (hovered) hovered.button.classList.remove('is-hovered');
@@ -527,7 +731,7 @@ window.WestcoastScenes = {
       }
       tooltip.hidden = !hovered;
       if (hovered) {
-        tooltip.textContent = hovered.name;
+        tooltip.textContent = hovered.button.getAttribute('aria-label');
         tooltip.style.left = `${Math.min(W - 380, hit.x + 22)}px`;
         tooltip.style.top = `${Math.min(H - 85, hit.y + 22)}px`;
       }
@@ -538,7 +742,7 @@ window.WestcoastScenes = {
       tooltip.hidden = true;
     });
     stage.addEventListener('click', ev => {
-      if (sequence || ev.target.closest('.scene-overlay')) return;
+      if (busy() || ev.target.closest('.scene-overlay, .scene-history')) return;
       const hit = pick(ev);
       if (hit) activate(hit.object);
     });
@@ -603,13 +807,14 @@ window.WestcoastScenes = {
 
 :: Cafe
 <<set $place = "Cafe">>
-<h2>Кафе «У Фло»</h2>
+<div class="game-scene" data-scene="Cafe">
+<div class="scene-overlay scene-title">Кафе «У Фло»</div>
+<div class="scene-overlay scene-inventory">[[Инвентарь->Inventory]]</div>
+<div class="scene-overlay scene-selection"><<include "Selection">></div>
+<div class="scene-overlay scene-message">
 В кафе пахнет кофе и горячей едой. <<if $kristinKnown>>Кристин<</if>><<if ! $kristinKnown>>Официантка<</if>> работает в зале. <<if $cap>>За столиками осталось двое посетителей.<</if>><<if ! $cap>>За столиками сидят трое посетителей.<</if>> На стене — фотографии прежних гостей.
-<<include "Selection">>
-[[Вернуться на улицу->Road]]
-[[Осмотреться->CafeLook]]
-[[Поговорить с кем-нибудь->CafeTalk]]
-<div id="inventory">[[Инвентарь->Inventory]]</div>
+</div>
+</div>
 
 :: Backyard
 <<set $place = "Backyard">>
@@ -961,8 +1166,8 @@ window.WestcoastScenes = {
 <<if $item === "">>Мужчина средних лет в жёлтой бейсбольной кепке. Судя по его довольному лицу, жизнь у него сегодня явно лучше моей.
 
 [[Пообщаться->PatronOneTalk]]
-[[Не мешать->CafeTalk]]<</if>>
-<<if $item !== "">>[[Вернуться->CafeTalk]]<</if>>
+[[Не мешать->Cafe]]<</if>>
+<<if $item !== "">>[[Вернуться->Cafe]]<</if>>
 
 :: PatronOneTalk
 <<if $patronOneGreeted>><<include "PatronOneTopics">><</if>>
@@ -993,7 +1198,7 @@ window.WestcoastScenes = {
 [[Знаете Чака?->PatronOneChuck]]
 [[Что за кепка?->CapTalk]]
 <<if $chuckMet && $capOriginKnown && $card && ! $cap>>[[Слушайте, а как насчёт обмена?->PatronOneTrade]]<</if>>
-[[Уйти->CafeTalk]]
+[[Уйти->Cafe]]
 
 :: PatronOneLocal
 <span style="color: #62632c">Бобби:</span> — Родился здесь, здесь и помру. Хороший городок, если не обращать внимания на то, что здесь нихрена не происходит.
@@ -1051,15 +1256,15 @@ window.WestcoastScenes = {
 
 //Получена жёлтая кепка «Солнечных бобров».//
 
-[[Вернуться->CafeTalk]]
+[[Вернуться->Cafe]]
 
 :: PatronTwo
 <<if $item === "">>Этот парень чуть старше меня. Отсюда чую, что он явно не в духе. Видимо, он портовый рабочий, который после ночной смены решил зайти поесть.
 
 [[Пообщаться->PatronTwoTalk]]
-[[Не мешать->CafeTalk]]<</if>>
+[[Не мешать->Cafe]]<</if>>
 <<if $item !== "">>И зачем мне это делать?
-[[Вернуться к посетителям->CafeTalk]]<</if>>
+[[Вернуться к посетителям->Cafe]]<</if>>
 
 :: PatronTwoTalk
 <<if ! $tiredGreeted>><span style="color: #8e4234">Майкл:</span> — Приветствую, приятель.
@@ -1073,7 +1278,7 @@ window.WestcoastScenes = {
 
 <<if ! $tiredChuckAsked>>[[Ты знаешь Чака?->PatronTwoChuck]]<</if>>
 <<if ! $tiredMoodAsked>>[[Что ты такой хмурый?->PatronTwoMood]]<</if>>
-[[Уйти->CafeTalk]]
+[[Уйти->Cafe]]
 
 :: PatronTwoChuck
 <<set $tiredChuckAsked = true>>
@@ -1104,8 +1309,8 @@ window.WestcoastScenes = {
 <<if $item === "">>Мужчина в рабочей одежде. Руки перепачканы машинным маслом. На вид лет сорок, может, чуть больше.
 
 [[Пообщаться->MechanicTalk]]
-[[Не мешать->CafeTalk]]<</if>>
-<<if $item !== "">>[[Вернуться->CafeTalk]]<</if>>
+[[Не мешать->Cafe]]<</if>>
+<<if $item !== "">>[[Вернуться->Cafe]]<</if>>
 
 :: MechanicTalk
 <<if $mechanicGreeted>><span style="color: #3d4f70">Игорь:</span> — Ну что, парень, чего ещё?
@@ -1136,7 +1341,7 @@ window.WestcoastScenes = {
 <<if $mechanicProfessionKnown>>[[Проблемы с мотоциклом->MechanicBike]]<</if>>
 [[Знаете Чака?->MechanicChuck]]
 <<if $bikeBroken && ! $fixed>>[[Мотоцикл не заводится->MechanicBroken]]<</if>>
-[[Уйти->CafeTalk]]
+[[Уйти->Cafe]]
 
 :: MechanicOrigin
 <span style="color: #8e4234">Майкл:</span> — А откуда здесь вообще русский?
