@@ -290,6 +290,31 @@ body.scene-mode #story .scene-inventory a {
   border-radius: 8px;
   background: rgba(27, 21, 19, 0.9);
   font: 26px/1.4 Georgia, "Times New Roman", serif;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.scene-message-text { flex: 1; }
+
+.scene-message button {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #b98672;
+  border-radius: 6px;
+  background: #fff8ec;
+  color: #8e4234;
+  font: 32px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+
+.scene-message button:disabled { opacity: .35; cursor: default; }
+
+.game-scene.has-dialogue .scene-object,
+.game-scene.has-dialogue .scene-inventory,
+.game-scene.has-dialogue .scene-selection {
+  pointer-events: none;
 }
 
 .scene-message:empty,
@@ -299,14 +324,45 @@ body.scene-mode #story .scene-inventory a {
 }
 
 :: StoryJavaScript [script]
+function roadMotorcycle(v) {
+  if (v.item === 'tool' && v.bikeBroken && v.tool && !v.fixed) return { steps: [
+    { text: 'Ну что ж, батёк. Надеюсь, ты хотя бы нормальный байк мне оставил.', onEnter: () => { v.fixed = true; v.item = ''; } },
+    { text: 'Поковырявшись некоторое время в мотоцикле и следуя советам механика, я вроде бы разобрался с проблемой.' },
+    { text: 'Ну, теперь самое интересное. Заведётся или нет?' }
+  ] };
+  if (v.item === 'tool' && !v.bikeBroken) return { steps: [{ text: 'Пока Майкл не знает, что нужно чинить.' }] };
+  if (v.item === 'tool' && v.fixed) return { steps: [{ text: 'Мотоцикл уже исправен.' }] };
+  if (v.item !== '' && v.item !== 'tool') return { steps: [{ text: 'Нет, это явно не то.' }] };
+  if (v.fixed && v.item === '') return { passage: 'Finale' };
+  if (v.item === '' && v.bikeSeen && !v.chuckOut && !v.attemptOver) return { steps: [{ text: 'Я пока ещё не нашёл Чака. Рано отсюдова валить.' }] };
+  if (v.item === '' && v.chuckOut && !v.attemptOver) return { steps: [{ text: 'Не-а, я пока не вправил этому придурку башку. Мне есть чем заняться.' }] };
+  if (v.item === '' && !v.bikeSeen && !v.chuckOut && !v.attemptOver) return { steps: [
+    { text: 'Железному коню что-то плоховато сегодня. Надеюсь, в окрестностях есть механик. Нужно будет к нему наведаться.', onEnter: () => { v.bikeSeen = true; } }
+  ] };
+  if (v.item === '' && v.bikeBroken && !v.fixed) return { steps: [{ text: 'На нерабочем байке я далеко не уеду. Нужно найти способ его починить.' }] };
+  if (v.item === '' && v.attemptOver && !v.bikeBroken) return { steps: [
+    { text: 'Ну что, железный конь, поехали отсюдова.', onEnter: () => { v.bikeBroken = true; } },
+    { text: 'Я повернул ключ и попытался завести двигатель.' },
+    { text: 'Байк издал несколько жалких звуков и затих.' },
+    { html: '<span style="color: #8e4234">Майкл:</span> — Да вы, блядь, издеваетесь?!' },
+    { text: 'Повторная попытка ничего не дала.' },
+    { text: 'Отлично. Просто замечательно. Придётся возвращаться к механику.' }
+  ] };
+  return { steps: [] };
+}
+
 window.WestcoastScenes = {
   Road: {
     background: 'assets/road/background.svg',
     objects: [
-      { id: 'road-building', name: 'Осмотреть здание', image: 'assets/road/building.svg', x: 550, y: 145, width: 1110, height: 655, hitPolygon: [[0,.19],[.12,0],[.88,0],[1,.19],[1,1],[0,1]], action: { type: 'inspect', passage: 'Building' } },
-      { id: 'road-motorcycle', name: 'Осмотреть мотоцикл', image: 'assets/road/motorcycle.svg', x: 115, y: 665, width: 610, height: 325, hitPolygon: [[.04,.8],[.08,.48],[.3,.24],[.48,.2],[.52,.05],[.7,.05],[.8,.26],[.95,.5],[.98,.8],[.85,1],[.73,1],[.65,.8],[.35,.8],[.27,1],[.1,1]], action: { type: 'inspect', passage: 'Motorcycle' } },
-      { id: 'road-bin', name: 'Осмотреть мусорное ведро', image: 'assets/road/bin.svg', x: 1500, y: 710, width: 190, height: 205, hitPolygon: [[.06,.1],[.94,.1],[.94,.24],[.84,.24],[.78,.98],[.22,.98],[.16,.24],[.06,.24]], action: { type: 'inspect', passage: 'StreetBin' } },
-      { id: 'road-sign', name: 'Осмотреть вывеску', image: 'assets/road/sign.svg', x: 860, y: 105, width: 470, height: 175, hitPolygon: [[.06,.1],[.94,.1],[.94,.86],[.06,.86]], action: { type: 'inspect', passage: 'Sign' } },
+      { id: 'road-building', name: 'Осмотреть здание', image: 'assets/road/building.svg', x: 550, y: 145, width: 1110, height: 655, hitPolygon: [[0,.19],[.12,0],[.88,0],[1,.19],[1,1],[0,1]], action: { type: 'sequence', run: v => ({ steps: [{ text: v.item === '' ? 'Их что, как под копирку, не сговариваясь, строить решили? Наверное, там ещё и официантка на роликах еду развозит.' : 'Не думаю, что это здесь пригодится.' }] }) } },
+      { id: 'road-motorcycle', name: 'Осмотреть мотоцикл', image: 'assets/road/motorcycle.svg', x: 115, y: 665, width: 610, height: 325, hitPolygon: [[.04,.8],[.08,.48],[.3,.24],[.48,.2],[.52,.05],[.7,.05],[.8,.26],[.95,.5],[.98,.8],[.85,1],[.73,1],[.65,.8],[.35,.8],[.27,1],[.1,1]], action: { type: 'sequence', run: roadMotorcycle } },
+      { id: 'road-bin', name: 'Осмотреть мусорное ведро', image: 'assets/road/bin.svg', x: 1500, y: 710, width: 190, height: 205, hitPolygon: [[.06,.1],[.94,.1],[.94,.24],[.84,.24],[.78,.98],[.22,.98],[.16,.24],[.06,.24]], action: { type: 'sequence', run: v => v.item !== '' ? { steps: [{ text: 'И зачем мне это делать?' }] } : v.binSeen ? { steps: [{ text: 'Ладно, там теперь остались только гнилые куски пищи, упаковки и недокуренные сигареты. Больше ничего интересного.' }] } : { steps: [
+        { text: 'О да, и правда, мне стоит заглянуть в мусорку. Там ведь и вправду что-то же ес…' },
+        { text: 'Погоди-ка, это что, кто-то набитый кошелёк выбросил? Вот так пруха! Теперь это моё. Всё-таки почаще нужно заглядывать в мусорки.', onEnter: () => { v.binSeen = true; v.wallet = true; } },
+        { html: '<em>Получен кошелёк с деньгами.</em>' }
+      ] } } },
+      { id: 'road-sign', name: 'Осмотреть вывеску', image: 'assets/road/sign.svg', x: 860, y: 105, width: 470, height: 175, hitPolygon: [[.06,.1],[.94,.1],[.94,.86],[.06,.86]], action: { type: 'sequence', run: v => ({ steps: [{ text: v.item === '' ? '«У Фло». Просто, типично. Скорее всего, часть лампочек перегорела, так же как в «Забегаловке Мика» у меня дома.' : 'Вряд ли из этого что-нибудь получится.' }] }) } },
       { id: 'road-door', name: 'Войти в кафе', image: 'assets/road/door.svg', x: 1195, y: 390, width: 280, height: 420, hitPolygon: [[.05,0],[.95,0],[.95,1],[.05,1]], action: { type: 'travel', passage: 'Cafe' } },
       { id: 'road-backyard', name: 'Пройти на задний двор', image: 'assets/road/backyard.svg', x: 1680, y: 380, width: 190, height: 390, hitPolygon: [[.15,.05],[.86,.05],[.86,.95],[.15,.95]], action: { type: 'travel', passage: 'Backyard' } }
     ]
@@ -349,13 +405,82 @@ window.WestcoastScenes = {
       const entry = { ...o, button, img, enabled: !o.enabled || o.enabled(State.variables) };
       if (!entry.enabled) button.classList.add('is-disabled');
       button.addEventListener('keydown', ev => {
-        if ((ev.key === 'Enter' || ev.key === ' ') && entry.enabled) {
+        if ((ev.key === 'Enter' || ev.key === ' ') && entry.enabled && !sequence) {
           ev.preventDefault();
-          Engine.play(entry.action.passage);
+          activate(entry);
         }
       });
       return entry;
     });
+    const message = root.querySelector('.scene-message');
+    const arrival = message.textContent.trim();
+    message.replaceChildren();
+    const back = document.createElement('button');
+    back.type = 'button'; back.textContent = '←'; back.setAttribute('aria-label', 'Назад');
+    const line = document.createElement('div');
+    line.className = 'scene-message-text';
+    const next = document.createElement('button');
+    next.type = 'button'; next.textContent = '→'; next.setAttribute('aria-label', 'Вперёд');
+    message.append(back, line, next);
+    message.hidden = true;
+    let sequence = null, index = 0, hovered = null;
+    function show(i) {
+      index = i;
+      const step = sequence.steps[i];
+      if (!sequence.applied.has(i)) {
+        sequence.applied.add(i);
+        if (step.onEnter) step.onEnter();
+      }
+      if (step.html) line.innerHTML = step.html;
+      else line.textContent = step.text;
+      back.disabled = i === 0;
+      message.hidden = false;
+      root.classList.add('has-dialogue');
+      tooltip.hidden = true;
+      if (hovered) hovered.button.classList.remove('is-hovered');
+      hovered = null;
+    }
+    function start(result) {
+      if (result.passage) { Engine.play(result.passage); return; }
+      if (!result.steps || !result.steps.length) return;
+      sequence = { ...result, applied: new Set() };
+      show(0);
+    }
+    function close() {
+      const finished = sequence;
+      sequence = null;
+      message.hidden = true;
+      root.classList.remove('has-dialogue');
+      if (finished.onEnd) finished.onEnd();
+    }
+    function forward() {
+      if (!sequence) return;
+      if (index + 1 < sequence.steps.length) show(index + 1);
+      else close();
+    }
+    function activate(o) {
+      if (!o.enabled || sequence) return;
+      const action = o.action;
+      if (action.type === 'travel') Engine.play(action.passage);
+      else if (action.type === 'sequence') start(action.run(State.variables));
+    }
+    back.addEventListener('click', () => { if (sequence && index > 0) show(index - 1); });
+    next.addEventListener('click', forward);
+    const onKey = ev => {
+      if (sequence && ev.code === 'Space' && !ev.repeat) {
+        ev.preventDefault();
+        forward();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    $(document).one(':passageinit', () => document.removeEventListener('keydown', onKey));
+    root.addEventListener('click', ev => {
+      if (sequence && ev.target.closest('.scene-inventory, .scene-selection')) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    }, true);
+    if (arrival) start({ steps: [{ text: arrival }] });
     function resize() {
       const scale = Math.min(root.clientWidth / W, root.clientHeight / H);
       stage.style.transform = `scale(${scale})`;
@@ -392,9 +517,8 @@ window.WestcoastScenes = {
       }
       return null;
     }
-    let hovered = null;
     stage.addEventListener('mousemove', ev => {
-      const hit = ev.target.closest('.scene-overlay') ? null : pick(ev);
+      const hit = sequence || ev.target.closest('.scene-overlay') ? null : pick(ev);
       const next = hit && hit.object.enabled ? hit.object : null;
       if (hovered !== next) {
         if (hovered) hovered.button.classList.remove('is-hovered');
@@ -414,9 +538,9 @@ window.WestcoastScenes = {
       tooltip.hidden = true;
     });
     stage.addEventListener('click', ev => {
-      if (ev.target.closest('.scene-overlay')) return;
+      if (sequence || ev.target.closest('.scene-overlay')) return;
       const hit = pick(ev);
-      if (hit && hit.object.enabled) Engine.play(hit.object.action.passage);
+      if (hit) activate(hit.object);
     });
   }
 
@@ -427,8 +551,6 @@ window.WestcoastScenes = {
     const scene = window.WestcoastScenes[root.dataset.scene];
     if (!scene) return;
     render(root, scene);
-    const message = root.querySelector('.scene-message');
-    if (message) message.hidden = !message.textContent.trim();
   });
 })();
 
