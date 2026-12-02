@@ -273,7 +273,8 @@ body.scene-mode .passage {
   font: bold 22px Arial, sans-serif;
   cursor: pointer;
 }
-.has-dialogue .scene-inventory { display: none; }
+.has-dialogue .scene-inventory,
+.has-inventory .scene-inventory { display: none; }
 .has-inventory .scene-world { filter: blur(7px); }
 .inventory-overlay {
   position: absolute;
@@ -281,17 +282,22 @@ body.scene-mode .passage {
   z-index: 45;
   display: grid;
   place-items: center;
-  background: #17131085;
+  background: rgba(15, 11, 9, .84);
 }
 .inventory-overlay[hidden], .inventory-cursor[hidden] { display: none; }
+.inventory-panel {
+  position: relative;
+  box-sizing: border-box;
+  width: 864px;
+  padding: 72px 35px 32px;
+  border: 1px solid #b98672;
+  border-radius: 12px;
+  background: #2a211e;
+}
 .inventory-grid {
   display: grid;
   grid-template-columns: repeat(5, 144px);
   gap: 18px;
-  padding: 32px;
-  border: 1px solid #b98672;
-  border-radius: 12px;
-  background: #2a211e;
 }
 .inventory-cell {
   position: relative; width: 144px; height: 144px; padding: 16px;
@@ -305,7 +311,17 @@ body.scene-mode .passage {
   font: 20px Arial, sans-serif; white-space: nowrap; pointer-events: none;
 }
 .inventory-cell:hover span, .inventory-cell:focus-visible span { display: block; }
-.inventory-close { position: absolute; top: 24px; right: 32px; font-size: 34px; }
+.inventory-close {
+  position: absolute;
+  top: 12px;
+  right: 28px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  font-size: 34px;
+}
 .inventory-cursor {
   position: absolute; z-index: 41; width: 64px; height: 64px;
   pointer-events: none; filter: drop-shadow(0 2px 3px #211a17);
@@ -689,6 +705,8 @@ function scenePassage(name) {
     inventory.className = 'inventory-overlay';
     inventory.setAttribute('aria-label', 'Инвентарь');
     inventory.hidden = true;
+    const inventoryPanel = document.createElement('div');
+    inventoryPanel.className = 'inventory-panel';
     const grid = document.createElement('div');
     grid.className = 'inventory-grid';
     const inventoryClose = document.createElement('button');
@@ -696,7 +714,8 @@ function scenePassage(name) {
     inventoryClose.className = 'inventory-close';
     inventoryClose.textContent = '×';
     inventoryClose.setAttribute('aria-label', 'Закрыть инвентарь');
-    inventory.append(grid, inventoryClose);
+    inventoryPanel.append(grid, inventoryClose);
+    inventory.append(inventoryPanel);
     const cursor = document.createElement('img');
     cursor.className = 'inventory-cursor';
     cursor.alt = '';
