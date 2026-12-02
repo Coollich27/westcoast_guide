@@ -264,21 +264,51 @@ body.scene-mode .passage {
   right: 32px;
 }
 
-body.scene-mode #story .scene-inventory a {
+.scene-inventory button, .inventory-close {
   padding: 12px 20px;
-  font-size: 22px;
+  border: 1px solid #b98672;
+  border-radius: 6px;
+  background: #fff8ec;
+  color: #8e4234;
+  font: bold 22px Arial, sans-serif;
+  cursor: pointer;
 }
-
-.scene-selection {
-  top: 84px;
-  left: 32px;
-  max-width: 640px;
+.has-dialogue .scene-inventory { display: none; }
+.has-inventory .scene-world { filter: blur(7px); }
+.inventory-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  background: #17131085;
 }
-
-.scene-selection #selected {
-  margin: 0;
-  color: #302a25;
-  font-size: 18px;
+.inventory-overlay[hidden], .inventory-cursor[hidden] { display: none; }
+.inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 144px);
+  gap: 18px;
+  padding: 32px;
+  border: 1px solid #b98672;
+  border-radius: 12px;
+  background: #2a211e;
+}
+.inventory-cell {
+  position: relative; width: 144px; height: 144px; padding: 16px;
+  border: 1px solid #956f5a; border-radius: 8px; background: #47342b; cursor: pointer;
+}
+.inventory-cell:hover, .inventory-cell:focus-visible { background: #664a38; z-index: 1; }
+.inventory-cell img { width: 100%; height: 100%; pointer-events: none; }
+.inventory-cell span {
+  display: none; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  border-radius: 5px; background: #251d19; color: #fff8ec; padding: 7px 12px;
+  font: 20px Arial, sans-serif; white-space: nowrap; pointer-events: none;
+}
+.inventory-cell:hover span, .inventory-cell:focus-visible span { display: block; }
+.inventory-close { position: absolute; top: 24px; right: 32px; font-size: 34px; }
+.inventory-cursor {
+  position: absolute; z-index: 41; width: 64px; height: 64px;
+  pointer-events: none; filter: drop-shadow(0 2px 3px #211a17);
 }
 
 .scene-message {
@@ -290,12 +320,7 @@ body.scene-mode #story .scene-inventory a {
   border-radius: 8px;
   background: rgba(27, 21, 19, 0.9);
   font: 26px/1.4 Georgia, "Times New Roman", serif;
-  display: flex;
-  align-items: center;
-  gap: 20px;
 }
-
-.scene-message-text { flex: 1; }
 
 .scene-message button {
   flex: none;
@@ -311,7 +336,7 @@ body.scene-mode #story .scene-inventory a {
 
 .scene-message button:disabled { opacity: .35; cursor: default; }
 
-.scene-message.is-conversation {
+.scene-message {
   display: grid;
   grid-template: 82px minmax(0, 1fr) 34px / 48px minmax(0, 1fr) 48px;
   box-sizing: border-box;
@@ -319,9 +344,9 @@ body.scene-mode #story .scene-inventory a {
   gap: 12px 20px;
   align-items: start;
 }
-.scene-message.is-conversation .scene-speech { grid-area: 1 / 2; height: 100%; }
-.scene-message.is-conversation > button:first-child { grid-area: 1 / 1; }
-.scene-message.is-conversation > button:nth-of-type(2) { grid-area: 1 / 3; }
+.scene-message .scene-speech { grid-area: 1 / 2; height: 100%; }
+.scene-message > button:first-child { grid-area: 1 / 1; }
+.scene-message > button:nth-of-type(2) { grid-area: 1 / 3; }
 .scene-speech, .scene-choices {
   min-width: 0;
   overflow: hidden auto;
@@ -331,25 +356,23 @@ body.scene-mode #story .scene-inventory a {
 }
 .scene-message[hidden] { display: none; }
 .scene-speaker { display: block; color: #f3c28e; font: bold 24px Arial, sans-serif; }
-.scene-choices { grid-column: 2; display: grid; gap: 8px; max-height: 255px; }
-.scene-message.is-conversation .scene-choices { grid-area: 2 / 2; max-height: 100%; align-content: start; }
+.scene-choices { grid-area: 2 / 2; display: grid; gap: 8px; max-height: 100%; align-content: start; }
 .scene-choices button, .scene-history button, .scene-message .scene-history-toggle {
   width: auto; height: auto; padding: 8px 14px; font: 22px/1.3 Arial, sans-serif;
 }
 .scene-choices button { text-align: left; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .scene-history-toggle { grid-column: 2; justify-self: end; }
-.scene-message.is-conversation .scene-history-toggle { grid-area: 3 / 2; padding-block: 3px; }
+.scene-message .scene-history-toggle { grid-area: 3 / 2; padding-block: 3px; }
 .scene-choices button.is-used { background: #d3cfca; color: #4a4643; }
 .scene-portraits { position: absolute; inset: 0; z-index: 25; pointer-events: none; }
-.scene-portraits[hidden], .scene-choices[hidden], .scene-history[hidden], .scene-history-toggle[hidden],
-.game-scene.has-conversation .scene-inventory { display: none; }
+.scene-portraits[hidden], .scene-choices[hidden], .scene-history[hidden], .scene-history-toggle[hidden] { display: none; }
 .scene-portraits img { position: absolute; bottom: 80px; width: 460px; filter: brightness(.72); }
 .scene-portraits img:first-child { left: 36px; }
 .scene-portraits img:last-child { right: 36px; }
 .scene-portraits img.is-speaking { filter: none; }
 .scene-world { position: absolute; inset: 0; background-size: 100% 100%; }
 .has-conversation .scene-world { filter: blur(5px); }
-.has-conversation .scene-object.is-npc { visibility: hidden; }
+.has-conversation .scene-object.is-npc, .scene-object[hidden] { display: none; }
 .scene-intro, .scene-ending {
   position: absolute;
   inset: 0;
@@ -360,6 +383,7 @@ body.scene-mode #story .scene-inventory a {
   color: #fff8ec;
   font: 32px/1.6 Georgia, serif;
 }
+.game-scene[data-scene="Start"], .game-scene[data-scene="EndScreen"] { background: #000; }
 .scene-intro > * { animation: intro-reveal .8s both; }
 .scene-intro > :nth-child(2) { animation-delay: .6s; }
 .scene-intro > :nth-child(3) { animation-delay: 1.2s; }
@@ -378,8 +402,7 @@ body.scene-mode #story .scene-inventory a {
 .scene-history button { position: sticky; top: 0; }
 
 .game-scene.has-dialogue .scene-object,
-.game-scene.has-dialogue .scene-inventory,
-.game-scene.has-dialogue .scene-selection {
+.game-scene.has-dialogue .scene-inventory {
   pointer-events: none;
 }
 
@@ -445,12 +468,13 @@ window.WestcoastScenes = {
       cafeObject('bobby', v => v.patronOneGreeted ? 'Поговорить с Бобби' : 'Поговорить с человеком в жёлтой кепке', 'npc', 'PatronOneTalk', 335, 495, 200, 300, 'bobby', v => !v.cap, 'PatronOne'),
       cafeObject('tired', 'Поговорить с усталым человеком', 'npc', 'PatronTwoTalk', 595, 430, 180, 260, 'tired', null, 'PatronTwo'),
       cafeObject('mechanic', v => v.mechanicGreeted ? 'Поговорить с Игорем' : 'Поговорить с человеком за барным столиком', 'npc', 'MechanicTalk', 1145, 380, 185, 280, 'mechanic', null, 'Mechanic'),
-      cafeObject('kristin', v => v.kristinKnown ? 'Поговорить с Кристин' : 'Поговорить с официанткой', 'npc', 'KristinTalk', 1390, 420, 190, 335, 'kristin')
+      cafeObject('kristin', v => v.kristinKnown ? 'Поговорить с Кристин' : 'Поговорить с официанткой', 'npc', 'KristinTalk', 1390, 420, 190, 335, 'kristin', null, 'Kristin')
     ]
   },
   Backyard: {
     background: 'assets/backyard/background.svg',
     inspectionExits: ['Backyard'],
+    sequenceExits: ['Road'],
     objects: [
       sceneObject('backyard', 'trash', 'Осмотреть кучу мусора', 'inspect', 'TrashPile', 148, 625, 440, 265, 'trash'),
       sceneObject('backyard', 'container', 'Осмотреть контейнер', 'inspect', 'Container', 616, 400, 565, 420, 'container'),
@@ -491,6 +515,18 @@ const sceneConversations = {
   MemoryCap: dialogue('chuck'),
   FinaleLines: dialogue('chuck')
 };
+const inventoryItems = {
+  map: ['Карта-путеводитель', 'InspectMap'],
+  card: ['Подписанная карточка', 'InspectCard'],
+  wallet: ['Кошелёк с деньгами', 'InspectWallet'],
+  porridge: ['Каша с потрохами', 'InspectPorridge'],
+  photo: ['Памятная фотография', 'InspectPhoto'],
+  steak: ['Стейк с клюквенным соусом', 'InspectSteak'],
+  cap: ['Жёлтая бейсбольная кепка', 'InspectCap'],
+  tool: ['Инструмент', 'InspectTool'],
+  clue: ['Скомканная записка', 'InspectClue']
+};
+const itemImage = id => `assets/items/${id}.svg`;
 
 // Render each reached passage once. Keep its original macros, links and author text.
 function scenePassage(name) {
@@ -611,11 +647,84 @@ function scenePassage(name) {
     const historyLines = document.createElement('ol');
     history.append(historyClose, historyLines);
     stage.append(portraits, history);
+    const inventoryButton = root.querySelector('.scene-inventory button');
+    const inventory = document.createElement('section');
+    inventory.className = 'inventory-overlay';
+    inventory.setAttribute('aria-label', 'Инвентарь');
+    inventory.hidden = true;
+    const grid = document.createElement('div');
+    grid.className = 'inventory-grid';
+    const inventoryClose = document.createElement('button');
+    inventoryClose.type = 'button';
+    inventoryClose.className = 'inventory-close';
+    inventoryClose.textContent = '×';
+    inventoryClose.setAttribute('aria-label', 'Закрыть инвентарь');
+    inventory.append(grid, inventoryClose);
+    const cursor = document.createElement('img');
+    cursor.className = 'inventory-cursor';
+    cursor.alt = '';
+    cursor.hidden = true;
+    stage.append(inventory, cursor);
     message.hidden = true;
     let sequence = null, index = 0, hovered = null;
     let conversation = null, review = null;
-    const busy = () => sequence || conversation || !choices.hidden;
+    const busy = () => sequence || conversation || !choices.hidden || !inventory.hidden;
     const sceneExit = new Set(scene.inspectionExits || []);
+    function moveItemCursor(event) {
+      const rect = stage.getBoundingClientRect();
+      cursor.style.left = `${Math.min(W - 64, Math.max(0, (event.clientX - rect.left) * W / rect.width + 20))}px`;
+      cursor.style.top = `${Math.min(H - 64, Math.max(0, (event.clientY - rect.top) * H / rect.height + 16))}px`;
+    }
+    function cancelItem() {
+      State.variables.item = '';
+      cursor.hidden = true;
+    }
+    function closeInventory(restoreFocus = true) {
+      inventory.hidden = true;
+      root.classList.remove('has-inventory');
+      if (restoreFocus) inventoryButton?.focus();
+    }
+    function openInventory() {
+      if (busy() || !inventoryButton) return;
+      cancelItem();
+      grid.replaceChildren();
+      for (const [id, [label, inspect]] of Object.entries(inventoryItems)) {
+        if (!State.variables[id]) continue;
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'inventory-cell';
+        cell.dataset.item = id;
+        cell.setAttribute('aria-label', label);
+        const img = document.createElement('img');
+        img.alt = '';
+        img.src = itemImage(id);
+        const caption = document.createElement('span');
+        caption.textContent = label;
+        cell.append(img, caption);
+        grid.append(cell);
+        cell.addEventListener('click', event => {
+          closeInventory(false);
+          State.variables.item = id;
+          cursor.src = itemImage(id);
+          moveItemCursor(event);
+          cursor.hidden = false;
+        });
+        cell.addEventListener('contextmenu', event => {
+          event.preventDefault();
+          event.stopPropagation();
+          closeInventory(false);
+          start({ steps: scenePassage(inspect).steps, onEnd: () => { endInteraction(); openInventory(); } });
+        });
+      }
+      inventory.hidden = false;
+      root.classList.add('has-inventory');
+      tooltip.hidden = true;
+      if (hovered) hovered.button.classList.remove('is-hovered');
+      hovered = null;
+      inventoryClose.focus();
+    }
+    inventoryButton?.addEventListener('click', openInventory);
+    inventoryClose.addEventListener('click', () => closeInventory());
     function show(i) {
       index = i;
       const step = sequence.steps[i];
@@ -658,7 +767,6 @@ function scenePassage(name) {
       review = null;
       history.hidden = historyToggle.hidden = portraits.hidden = choices.hidden = message.hidden = true;
       root.classList.remove('has-dialogue', 'has-conversation');
-      message.classList.remove('is-conversation');
       next.disabled = false;
       refreshObjects();
     }
@@ -697,7 +805,7 @@ function scenePassage(name) {
     }
     function playScenePassage(name, previous) {
       if (name === 'Chuck' && !State.variables.item && !State.variables.chuckMet) name = 'ChuckFirst';
-      if (scene.nextScene === name || (name === 'Road' && State.passage === 'Backyard')) {
+      if (scene.nextScene === name || scene.sequenceExits?.includes(name)) {
         Engine.play(name);
         return;
       }
@@ -709,11 +817,10 @@ function scenePassage(name) {
         partner.src = config.portrait;
         portraits.hidden = historyToggle.hidden = false;
         root.classList.add('has-conversation');
-        message.classList.add('is-conversation');
       }
       const page = scenePassage(name);
       if (page.redirect) { playScenePassage(page.redirect, previous); return; }
-      const follow = page.choices.find(option => option.text === 'Продолжить');
+      const follow = page.choices.find(option => option.text === 'Продолжить' || scene.sequenceExits?.includes(option.passage));
       const finish = () => {
         const preceding = sequence;
         if (follow && follow.passage !== conversation?.topics) {
@@ -750,14 +857,18 @@ function scenePassage(name) {
     function activate(o) {
       if (!o.enabled || busy()) return;
       const action = o.action;
-      if (action.type === 'travel') Engine.play(action.passage);
+      const v = State.variables;
+      const usingItem = Boolean(v.item);
+      if (usingItem && (action.type === 'travel' || (action.type === 'inspect' && State.passage === 'Cafe'))) {
+        start({ steps: scenePassage('Kristin').steps });
+      } else if (action.type === 'travel') Engine.play(action.passage);
       else if (action.type === 'sequence') start(action.run(State.variables));
       else if (action.type === 'inspect') playScenePassage(action.passage);
       else if (action.type === 'npc') {
-        const v = State.variables;
         const target = v.item && action.itemPassage ? action.itemPassage : action.passage;
         playScenePassage(typeof target === 'function' ? target(v) : target);
       }
+      if (usingItem) cancelItem();
     }
     back.addEventListener('click', () => {
       if (!history.hidden) return;
@@ -797,7 +908,12 @@ function scenePassage(name) {
       historyToggle.focus();
     });
     const onKey = ev => {
-      if (busy() && ev.code === 'Space' && (history.hidden || ev.target !== historyClose)) {
+      if (ev.key === 'Escape' && (!inventory.hidden || State.variables.item)) {
+        ev.preventDefault();
+        if (!inventory.hidden) closeInventory();
+        else cancelItem();
+      }
+      if ((sequence || !choices.hidden || conversation) && ev.code === 'Space' && (history.hidden || ev.target !== historyClose)) {
         ev.preventDefault();
         if (!ev.repeat) forward();
       }
@@ -805,7 +921,7 @@ function scenePassage(name) {
     document.addEventListener('keydown', onKey);
     $(document).one(':passageinit', () => document.removeEventListener('keydown', onKey));
     root.addEventListener('click', ev => {
-      if (busy() && ev.target.closest('.scene-inventory, .scene-selection')) {
+      if (busy() && ev.target.closest('.scene-inventory')) {
         ev.preventDefault();
         ev.stopPropagation();
       }
@@ -850,6 +966,7 @@ function scenePassage(name) {
       return null;
     }
     stage.addEventListener('mousemove', ev => {
+      if (!cursor.hidden) moveItemCursor(ev);
       const hit = busy() || ev.target.closest('.scene-overlay, .scene-history') ? null : pick(ev);
       const next = hit && hit.object.enabled ? hit.object : null;
       if (hovered !== next) {
@@ -864,13 +981,17 @@ function scenePassage(name) {
         tooltip.style.top = `${Math.min(H - 85, hit.y + 22)}px`;
       }
     });
+    stage.addEventListener('contextmenu', ev => {
+      if (!inventory.hidden || State.variables.item) ev.preventDefault();
+      if (State.variables.item) cancelItem();
+    });
     stage.addEventListener('mouseleave', () => {
       if (hovered) hovered.button.classList.remove('is-hovered');
       hovered = null;
       tooltip.hidden = true;
     });
     stage.addEventListener('click', ev => {
-      if (ev.target.closest('.scene-overlay, .scene-history')) return;
+      if (ev.target.closest('.scene-overlay, .scene-history, .inventory-overlay')) return;
       if (busy()) { forward(); return; }
       const hit = pick(ev);
       if (hit) activate(hit.object);
@@ -945,8 +1066,7 @@ function scenePassage(name) {
 <<set $place = "Road">>
 <div class="game-scene" data-scene="Road">
   <div class="scene-overlay scene-title">Улица перед кафе</div>
-  <div class="scene-overlay scene-inventory">[[Инвентарь->Inventory]]</div>
-  <div class="scene-overlay scene-selection"><<include "Selection">></div>
+  <div class="scene-overlay scene-inventory"><button type="button">Инвентарь</button></div>
   <div class="scene-overlay scene-message"><<if ! $roadSeen>>Ну вот, приехали. Я наконец-то у «Фло». Обычная забегаловка. Надеюсь, Безумный Бедняга Чак сегодня на месте.<</if>></div>
 </div>
 <<set $roadSeen = true>>
@@ -955,8 +1075,7 @@ function scenePassage(name) {
 <<set $place = "Cafe">>
 <div class="game-scene" data-scene="Cafe">
 <div class="scene-overlay scene-title">Кафе «У Фло»</div>
-<div class="scene-overlay scene-inventory">[[Инвентарь->Inventory]]</div>
-<div class="scene-overlay scene-selection"><<include "Selection">></div>
+<div class="scene-overlay scene-inventory"><button type="button">Инвентарь</button></div>
 <div class="scene-overlay scene-message">
 <<if ! $cafeSeen>>В кафе пахнет кофе и горячей едой. <<if $kristinKnown>>Кристин<</if>><<if ! $kristinKnown>>Официантка<</if>> работает в зале. <<if $cap>>За столиками осталось двое посетителей.<</if>><<if ! $cap>>За столиками сидят трое посетителей.<</if>> На стене — фотографии прежних гостей.<</if>>
 </div>
@@ -974,40 +1093,9 @@ function scenePassage(name) {
 <<if $chuckInfo && ! $yardAfterInfoSeen && ! $chuckOut>>Официантка сказала мне, что Чак живёт вон в том контейнере. И чтобы его выманить, нужно просто поставить кашу у бака и сказать, что принёс обед.
 <<set $yardAfterInfoSeen = true>><</if>>
 </div>
-<div class="scene-overlay scene-inventory">[[Инвентарь->Inventory]]</div>
-<div class="scene-overlay scene-selection"><<include "Selection">></div>
+<div class="scene-overlay scene-inventory"><button type="button">Инвентарь</button></div>
 </div>
 <<set $backyardSeen = true>>
-
-:: Inventory
-<h2>Инвентарь</h2>
-
-<<if $map>>Карта-путеводитель — [[осмотреть->InspectMap]] / <<link "выбрать">><<set $item = "map">><<goto $place>><</link>>
-<</if>>
-<<if $card>>Подписанная карточка — [[осмотреть->InspectCard]] / <<link "выбрать">><<set $item = "card">><<goto $place>><</link>>
-<</if>>
-<<if $wallet>>Кошелёк с деньгами — [[осмотреть->InspectWallet]] / <<link "выбрать">><<set $item = "wallet">><<goto $place>><</link>>
-<</if>>
-<<if $porridge>>Каша с потрохами — [[осмотреть->InspectPorridge]] / <<link "выбрать">><<set $item = "porridge">><<goto $place>><</link>>
-<</if>>
-<<if $photo>>Памятная фотография — [[осмотреть->InspectPhoto]] / <<link "выбрать">><<set $item = "photo">><<goto $place>><</link>>
-<</if>>
-<<if $steak>>Стейк с клюквенным соусом — [[осмотреть->InspectSteak]] / <<link "выбрать">><<set $item = "steak">><<goto $place>><</link>>
-<</if>>
-<<if $cap>>Жёлтая бейсбольная кепка — [[осмотреть->InspectCap]] / <<link "выбрать">><<set $item = "cap">><<goto $place>><</link>>
-<</if>>
-<<if $tool>>Инструмент — [[осмотреть->InspectTool]] / <<link "выбрать">><<set $item = "tool">><<goto $place>><</link>>
-<</if>>
-<<if $clue>>Скомканная записка — [[осмотреть->InspectClue]] / <<link "выбрать">><<set $item = "clue">><<goto $place>><</link>>
-<</if>>
-<<if $item !== "">><<link "Отменить выбор">><<set $item = "">><<goto "Inventory">><</link>><</if>>
-
-<<link "Вернуться" $place>><</link>>
-
-:: Selection
-<<if $item !== "">><div id="selected">Выбрано: <<if $item === "map">>карта-путеводитель<</if>><<if $item === "card">>подписанная карточка<</if>><<if $item === "wallet">>кошелёк<</if>><<if $item === "porridge">>каша с потрохами<</if>><<if $item === "photo">>памятная фотография<</if>><<if $item === "steak">>стейк<</if>><<if $item === "cap">>жёлтая кепка<</if>><<if $item === "tool">>инструмент<</if>><<if $item === "clue">>скомканная записка<</if>>. Нажмите на объект или персонажа, чтобы применить предмет.
-<<link "Отменить выбор">><<set $item = "">><<goto $place>><</link>>
-</div><</if>>
 
 :: StreetBin
 <<if $item !== "">>И зачем мне это делать?<</if>>
@@ -1133,10 +1221,6 @@ function scenePassage(name) {
 
 :: Kristin
 <<if $item !== "">>Не думаю, что это здесь пригодится.<</if>>
-<<if $item === "">>Девушка с ярко-красными крашеными волосами. На вид не сильно старше меня. Интересно, как её вообще занесло в это захолустье?
-
-[[Поговорить->KristinTalk]]
-[[Не мешать->CafeTalk]]<</if>>
 <<if $item !== "">>[[Вернуться->CafeTalk]]<</if>>
 
 :: KristinTalk
@@ -1309,10 +1393,6 @@ function scenePassage(name) {
 <<if $item === "card" && $card && ! $cap && $chuckMet && $capOriginKnown>><<goto "PatronOneTrade">><</if>>
 <<if $item === "card" && ! ($card && ! $cap && $chuckMet && $capOriginKnown)>>Нет, это явно не то.<</if>>
 <<if ! ($item === "") && ! ($item === "card")>>Не думаю, что это здесь пригодится.<</if>>
-<<if $item === "">>Мужчина средних лет в жёлтой бейсбольной кепке. Судя по его довольному лицу, жизнь у него сегодня явно лучше моей.
-
-[[Пообщаться->PatronOneTalk]]
-[[Не мешать->Cafe]]<</if>>
 <<if $item !== "">>[[Вернуться->Cafe]]<</if>>
 
 :: PatronOneTalk
@@ -1405,10 +1485,6 @@ function scenePassage(name) {
 [[Вернуться->Cafe]]
 
 :: PatronTwo
-<<if $item === "">>Этот парень чуть старше меня. Отсюда чую, что он явно не в духе. Видимо, он портовый рабочий, который после ночной смены решил зайти поесть.
-
-[[Пообщаться->PatronTwoTalk]]
-[[Не мешать->Cafe]]<</if>>
 <<if $item !== "">>И зачем мне это делать?
 [[Вернуться к посетителям->Cafe]]<</if>>
 
@@ -1452,10 +1528,6 @@ function scenePassage(name) {
 <<if $item === "wallet" && $bikeBroken && $wallet && ! $paid>><<goto "MechanicPay">><</if>>
 <<if ! ($item === "") && ! ($item === "wallet")>>Не думаю, что это здесь пригодится.<</if>>
 <<if $item === "wallet" && ! $bikeBroken>>Сейчас платить за ремонт рано.<</if>>
-<<if $item === "">>Мужчина в рабочей одежде. Руки перепачканы машинным маслом. На вид лет сорок, может, чуть больше.
-
-[[Пообщаться->MechanicTalk]]
-[[Не мешать->Cafe]]<</if>>
 <<if $item !== "">>[[Вернуться->Cafe]]<</if>>
 
 :: MechanicTalk
@@ -1596,9 +1668,6 @@ function scenePassage(name) {
 [[Вернуться во двор->Backyard]]
 
 :: Chuck
-<<if ! $chuckMet && $item === "">>Грязная одежда, растрёпанные волосы, неухоженная борода. Трудно поверить, что когда-то этот человек владел собственным магазином.
-
-[[Пообщаться->ChuckFirst]]<</if>>
 <<if ! $chuckMet && ! ($item === "")>>Сначала надо с ним поговорить.<</if>>
 <<if $chuckMet && $item === "" && ! $attemptOver>><<if $photoUsed || $steakUsed || $capUsed>>Кажется, это что-то ему напоминает. Нужно попробовать ещё.<<else>>Может, какая-нибудь вещь из прошлого поможет ему вправить башку.<</if>><</if>>
 <<if $attemptOver && $item === "">>Похоже, больше я ничего не добьюсь. Пора ехать дальше.<</if>>
@@ -1738,42 +1807,33 @@ function scenePassage(name) {
 
 Правда, однажды эти засранцы всё-таки выиграли. В тот день мы отправились к Фло отмечать победу. Лучший стейк с клюквенным соусом, который я когда-либо ел».
 
-[[Вернуться в инвентарь->Inventory]]
 
 :: InspectCard
 Карточка с автографом бейсболиста Джона Доу. Её мне дал владелец мотеля со словами: «Может, пригодится». Не увлекаюсь бейсболом, но в целом вещица неплохая.
-[[Вернуться в инвентарь->Inventory]]
 
 :: InspectWallet
 <<if ! $steak>>Кошелёк, который кто-то выбросил в мусорку. Внутри ещё есть деньги. Не знаю, кто настолько богат, чтобы выбрасывать их, но жаловаться не буду.<</if>>
 <<if $steak>>Денег стало меньше, но кое-что ещё осталось.<</if>>
-[[Вернуться в инвентарь->Inventory]]
 
 :: InspectPorridge
 Каша с потрохами, которую мне дала Кристин. Выглядит не особо аппетитно. Чаку, видимо, нравится.
-[[Вернуться в инвентарь->Inventory]]
 
 :: InspectPhoto
 Старая фотография победителей конкурса по поеданию стейков. На ней батёк и его приятель Чак. Оба выглядят вполне довольными жизнью.
-[[Вернуться в инвентарь->Inventory]]
 
 :: InspectSteak
 Стейк из кафе «У Фло». Пахнет действительно неплохо. Тут батёк не соврал.
-[[Вернуться в инвентарь->Inventory]]
 
 :: InspectCap
 Жёлтая кепка «Солнечных бобров», выпущенная в их победный сезон. Надеюсь, Чаку она что-нибудь напомнит.
-[[Вернуться в инвентарь->Inventory]]
 
 :: InspectTool
 Набор инструментов, который мне одолжил механик. Надеюсь, моих познаний хватит, чтобы не доломать байк окончательно.
-[[Вернуться в инвентарь->Inventory]]
 
 :: InspectClue
 Старая скомканная записка, которую Чак хранил все эти годы.
 
 На ней написано: «К рассвету».
-[[Вернуться в инвентарь->Inventory]]
 
 :: Finale
 <div class="game-scene" data-scene="Finale"><div class="scene-overlay scene-message"></div></div>
