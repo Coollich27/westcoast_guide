@@ -413,62 +413,111 @@ body.scene-mode .passage {
 }
 
 :: StoryJavaScript [script]
+const storyBlocks = () => window.WestcoastNarrative.blocks;
+const label = id => window.WestcoastNarrative.labels[id];
+const storySteps = id => storyBlocks()[id].steps;
+const roadResponse = id => ({ steps: storySteps(id), inlineSpeaker: true });
+
+function writeStoryText(output, step) {
+  const target = step.italic ? document.createElement('em') : output;
+  for (const [index, part] of step.text.split('\n').entries()) {
+    if (index) target.append(document.createElement('br'));
+    target.append(part);
+  }
+  if (step.italic) output.append(target);
+}
+
+Macro.add('storyText', {
+  handler() {
+    const block = storyBlocks()[this.args[0]];
+    for (const step of block.steps) {
+      const screen = document.createElement('span');
+      screen.className = 'story-screen';
+      screen.storyStep = step;
+      writeStoryText(screen, step);
+      this.output.append(screen);
+    }
+    if (block.terminal) {
+      const marker = document.createElement('span');
+      marker.dataset.storyTerminal = block.terminal;
+      marker.hidden = true;
+      this.output.append(marker);
+    }
+  }
+});
+
+Macro.add('storyPage', {
+  handler() {
+    for (const step of storySteps(this.args[0])) {
+      const paragraph = document.createElement('p');
+      writeStoryText(paragraph, step);
+      this.output.append(paragraph);
+    }
+  }
+});
+
+Macro.add('storyLabel', { handler() { this.output.append(label(this.args[0])); } });
+Macro.add('storyLink', {
+  handler() {
+    const [id, passage, kind] = this.args;
+    const link = Wikifier.createInternalLink(this.output, passage, label(id));
+    link.dataset.storyOption = id;
+    link.dataset.storyKind = kind;
+  }
+});
+
+const renderedStorySteps = root => [...root.querySelectorAll('.story-screen')].map(node => node.storyStep);
+
 function roadMotorcycle(v) {
-  if (v.item === 'tool' && v.bikeBroken && v.tool && !v.fixed) return { steps: [
-    { text: 'Ну что ж, батёк. Надеюсь, ты хотя бы нормальный байк мне оставил.', onEnter: () => { v.fixed = true; v.item = ''; } },
-    { text: 'Поковырявшись некоторое время в мотоцикле и следуя советам механика, я вроде бы разобрался с проблемой.' },
-    { text: 'Ну, теперь самое интересное. Заведётся или нет?' }
-  ] };
-  if (v.item === 'tool' && !v.bikeBroken) return { steps: [{ text: 'Пока Майкл не знает, что нужно чинить.' }] };
-  if (v.item === 'tool' && v.fixed) return { steps: [{ text: 'Мотоцикл уже исправен.' }] };
-  if (v.item !== '' && v.item !== 'tool') return { steps: [{ text: 'Нет, это явно не то.' }] };
+  if (v.item === 'tool' && v.bikeBroken && v.tool && !v.fixed) {
+    v.fixed = true;
+    v.item = '';
+    return roadResponse("BikeRepair");
+  }
+  if (v.item === 'tool' && !v.bikeBroken) return roadResponse("BikeUnknownRepair");
+  if (v.item === 'tool' && v.fixed) return roadResponse("BikeAlreadyFixed");
+  if (v.item !== '' && v.item !== 'tool') return roadResponse("BikeWrongItem");
   if (v.fixed && v.item === '') return { passage: 'Finale' };
-  if (v.item === '' && v.bikeSeen && !v.chuckOut && !v.attemptOver) return { steps: [{ text: 'Я пока ещё не нашёл Чака. Рано отсюдова валить.' }] };
-  if (v.item === '' && v.chuckOut && !v.attemptOver) return { steps: [{ text: 'Не-а, я пока не вправил этому придурку башку. Мне есть чем заняться.' }] };
-  if (v.item === '' && !v.bikeSeen && !v.chuckOut && !v.attemptOver) return { steps: [
-    { text: 'Железному коню что-то плоховато сегодня. Надеюсь, в окрестностях есть механик. Нужно будет к нему наведаться.', onEnter: () => { v.bikeSeen = true; } }
-  ] };
-  if (v.item === '' && v.bikeBroken && !v.fixed) return { steps: [{ text: 'На нерабочем байке я далеко не уеду. Нужно найти способ его починить.' }] };
-  if (v.item === '' && v.attemptOver && !v.bikeBroken) return { steps: [
-    { text: 'Ну что, железный конь, поехали отсюдова.', onEnter: () => { v.bikeBroken = true; } },
-    { text: 'Я повернул ключ и попытался завести двигатель.' },
-    { text: 'Байк издал несколько жалких звуков и затих.' },
-    { html: '<span style="color: #8e4234">Майкл:</span> — Да вы, блядь, издеваетесь?!' },
-    { text: 'Повторная попытка ничего не дала.' },
-    { text: 'Отлично. Просто замечательно. Придётся возвращаться к механику.' }
-  ] };
+  if (v.item === '' && v.bikeSeen && !v.chuckOut && !v.attemptOver) return roadResponse("BikeChuckMissing");
+  if (v.item === '' && v.chuckOut && !v.attemptOver) return roadResponse("BikeBeforeAttempt");
+  if (v.item === '' && !v.bikeSeen && !v.chuckOut && !v.attemptOver) {
+    v.bikeSeen = true;
+    return roadResponse("BikeFirstLook");
+  }
+  if (v.item === '' && v.bikeBroken && !v.fixed) return roadResponse("BikeNeedRepair");
+  if (v.item === '' && v.attemptOver && !v.bikeBroken) {
+    v.bikeBroken = true;
+    return roadResponse("BikeBreakdown");
+  }
   return { steps: [] };
 }
 
 window.WestcoastScenes = {
   Road: {
     background: 'assets/road/background.svg',
+    inspectionExits: ['Road'],
     objects: [
-      { id: 'road-building', name: 'Осмотреть здание', image: 'assets/road/building.svg', x: 550, y: 145, width: 1110, height: 655, hitPolygon: [[0,.19],[.12,0],[.88,0],[1,.19],[1,1],[0,1]], action: { type: 'sequence', run: v => ({ steps: [{ text: v.item === '' ? 'Их что, как под копирку, не сговариваясь, строить решили? Наверное, там ещё и официантка на роликах еду развозит.' : 'Не думаю, что это здесь пригодится.' }] }) } },
-      { id: 'road-motorcycle', name: 'Осмотреть мотоцикл', image: 'assets/road/motorcycle.svg', x: 115, y: 665, width: 610, height: 325, hitPolygon: [[.04,.8],[.08,.48],[.3,.24],[.48,.2],[.52,.05],[.7,.05],[.8,.26],[.95,.5],[.98,.8],[.85,1],[.73,1],[.65,.8],[.35,.8],[.27,1],[.1,1]], action: { type: 'sequence', run: roadMotorcycle } },
-      { id: 'road-bin', name: 'Осмотреть мусорное ведро', image: 'assets/road/bin.svg', x: 1500, y: 710, width: 190, height: 205, hitPolygon: [[.06,.1],[.94,.1],[.94,.24],[.84,.24],[.78,.98],[.22,.98],[.16,.24],[.06,.24]], action: { type: 'sequence', run: v => v.item !== '' ? { steps: [{ text: 'И зачем мне это делать?' }] } : v.binSeen ? { steps: [{ text: 'Ладно, там теперь остались только гнилые куски пищи, упаковки и недокуренные сигареты. Больше ничего интересного.' }] } : { steps: [
-        { text: 'О да, и правда, мне стоит заглянуть в мусорку. Там ведь и вправду что-то же ес…' },
-        { text: 'Погоди-ка, это что, кто-то набитый кошелёк выбросил? Вот так пруха! Теперь это моё. Всё-таки почаще нужно заглядывать в мусорки.', onEnter: () => { v.binSeen = true; v.wallet = true; } },
-        { html: '<em>Получен кошелёк с деньгами.</em>' }
-      ] } } },
-      { id: 'road-sign', name: 'Осмотреть вывеску', image: 'assets/road/sign.svg', x: 860, y: 105, width: 470, height: 175, hitPolygon: [[.06,.1],[.94,.1],[.94,.86],[.06,.86]], action: { type: 'sequence', run: v => ({ steps: [{ text: v.item === '' ? '«У Фло». Просто, типично. Скорее всего, часть лампочек перегорела, так же как в «Забегаловке Мика» у меня дома.' : 'Вряд ли из этого что-нибудь получится.' }] }) } },
-      { id: 'road-door', name: 'Войти в кафе', image: 'assets/road/door.svg', x: 1195, y: 390, width: 280, height: 420, hitPolygon: [[.05,0],[.95,0],[.95,1],[.05,1]], action: { type: 'travel', passage: 'Cafe' } },
-      { id: 'road-backyard', name: 'Пройти на задний двор', image: 'assets/road/backyard.svg', x: 1680, y: 380, width: 190, height: 390, hitPolygon: [[.15,.05],[.86,.05],[.86,.95],[.15,.95]], action: { type: 'travel', passage: 'Backyard' } }
+      { id: 'road-building', name: () => label("RoadObject_building_1"), image: 'assets/road/building.svg', x: 550, y: 145, width: 1110, height: 655, hitPolygon: [[0,.19],[.12,0],[.88,0],[1,.19],[1,1],[0,1]], action: { type: 'inspect', passage: 'Building' } },
+      { id: 'road-motorcycle', name: () => label("RoadObject_motorcycle_1"), image: 'assets/road/motorcycle.svg', x: 115, y: 665, width: 610, height: 325, hitPolygon: [[.04,.8],[.08,.48],[.3,.24],[.48,.2],[.52,.05],[.7,.05],[.8,.26],[.95,.5],[.98,.8],[.85,1],[.73,1],[.65,.8],[.35,.8],[.27,1],[.1,1]], action: { type: 'sequence', run: roadMotorcycle } },
+      { id: 'road-bin', name: () => label("RoadObject_bin_1"), image: 'assets/road/bin.svg', x: 1500, y: 710, width: 190, height: 205, hitPolygon: [[.06,.1],[.94,.1],[.94,.24],[.84,.24],[.78,.98],[.22,.98],[.16,.24],[.06,.24]], action: { type: 'inspect', passage: 'StreetBin' } },
+      { id: 'road-sign', name: () => label("RoadObject_sign_1"), image: 'assets/road/sign.svg', x: 860, y: 105, width: 470, height: 175, hitPolygon: [[.06,.1],[.94,.1],[.94,.86],[.06,.86]], action: { type: 'inspect', passage: 'Sign' } },
+      { id: 'road-door', name: () => label("RoadObject_door_1"), image: 'assets/road/door.svg', x: 1195, y: 390, width: 280, height: 420, hitPolygon: [[.05,0],[.95,0],[.95,1],[.05,1]], action: { type: 'travel', passage: 'Cafe' } },
+      { id: 'road-backyard', name: () => label("RoadObject_backyard_1"), image: 'assets/road/backyard.svg', x: 1680, y: 380, width: 190, height: 390, hitPolygon: [[.15,.05],[.86,.05],[.86,.95],[.15,.95]], action: { type: 'travel', passage: 'Backyard' } }
     ]
   },
   Cafe: {
     background: 'assets/cafe/background.svg',
     inspectionExits: ['Cafe', 'CafeLook', 'CafeTalk'],
     objects: [
-      cafeObject('interior', 'Осмотреть кафе', 'inspect', 'CafeInterior', 85, 180, 236, 195, 'decor'),
-      cafeObject('wall', 'Осмотреть стену с фотографиями', 'inspect', 'CafeWallIntro', 387, 155, 385, 205, 'photos'),
-      cafeObject('menu', 'Осмотреть вывеску с меню', 'inspect', 'CafeMenuSign', 1125, 135, 340, 170, 'menu'),
-      cafeObject('people', 'Осмотреть людей', 'inspect', 'CafePeople', 720, 650, 400, 180, 'table'),
-      cafeObject('exit', 'Вернуться на улицу', 'travel', 'Road', 1605, 315, 238, 480, 'door'),
-      cafeObject('bobby', v => v.patronOneGreeted ? 'Поговорить с Бобби' : 'Поговорить с человеком в жёлтой кепке', 'npc', 'PatronOneTalk', 335, 495, 200, 300, 'bobby', v => !v.cap, 'PatronOne'),
-      cafeObject('tired', 'Поговорить с усталым человеком', 'npc', 'PatronTwoTalk', 595, 430, 180, 260, 'tired', null, 'PatronTwo'),
-      cafeObject('mechanic', v => v.mechanicGreeted ? 'Поговорить с Игорем' : 'Поговорить с человеком за барным столиком', 'npc', 'MechanicTalk', 1145, 380, 185, 280, 'mechanic', null, 'Mechanic'),
-      cafeObject('kristin', v => v.kristinKnown ? 'Поговорить с Кристин' : 'Поговорить с официанткой', 'npc', 'KristinTalk', 1390, 420, 190, 335, 'kristin', null, 'Kristin')
+      cafeObject('interior', () => label("CafeObject_interior_1"), 'inspect', 'CafeInterior', 85, 180, 236, 195, 'decor'),
+      cafeObject('wall', () => label("CafeObject_wall_1"), 'inspect', 'CafeWallIntro', 387, 155, 385, 205, 'photos'),
+      cafeObject('menu', () => label("CafeObject_menu_1"), 'inspect', 'CafeMenuSign', 1125, 135, 340, 170, 'menu'),
+      cafeObject('people', () => label("CafeObject_people_1"), 'inspect', 'CafePeople', 720, 650, 400, 180, 'table'),
+      cafeObject('exit', () => label("CafeObject_exit_1"), 'travel', 'Road', 1605, 315, 238, 480, 'door'),
+      cafeObject('bobby', v => v.patronOneGreeted ? label("CafeObject_bobby_1") : label("CafeObject_bobby_2"), 'npc', 'PatronOneTalk', 335, 495, 200, 300, 'bobby', v => !v.cap, 'PatronOne'),
+      cafeObject('tired', () => label("CafeObject_tired_1"), 'npc', 'PatronTwoTalk', 595, 430, 180, 260, 'tired', null, 'PatronTwo'),
+      cafeObject('mechanic', v => v.mechanicGreeted ? label("CafeObject_mechanic_1") : label("CafeObject_mechanic_2"), 'npc', 'MechanicTalk', 1145, 380, 185, 280, 'mechanic', null, 'Mechanic'),
+      cafeObject('kristin', v => v.kristinKnown ? label("CafeObject_kristin_1") : label("CafeObject_kristin_2"), 'npc', 'KristinTalk', 1390, 420, 190, 335, 'kristin', null, 'Kristin')
     ]
   },
   Backyard: {
@@ -476,11 +525,11 @@ window.WestcoastScenes = {
     inspectionExits: ['Backyard'],
     sequenceExits: ['Road'],
     objects: [
-      sceneObject('backyard', 'trash', 'Осмотреть кучу мусора', 'inspect', 'TrashPile', 148, 625, 440, 265, 'trash'),
-      sceneObject('backyard', 'container', 'Осмотреть контейнер', 'inspect', 'Container', 616, 400, 565, 420, 'container'),
-      sceneObject('backyard', 'chuck', 'Поговорить с Чаком', 'npc', v => v.chuckMet ? 'Chuck' : 'ChuckFirst', 1235, 470, 240, 430, 'chuck', v => v.chuckOut, 'Chuck'),
-      sceneObject('backyard', 'road', 'Вернуться на улицу', 'travel', 'Road', 25, 300, 235, 280, 'road-exit'),
-      sceneObject('backyard', 'cafe', 'Войти в кафе', 'travel', 'Cafe', 1585, 300, 275, 500, 'cafe-door')
+      sceneObject('backyard', 'trash', () => label("BackyardObject_trash_1"), 'inspect', 'TrashPile', 148, 625, 440, 265, 'trash'),
+      sceneObject('backyard', 'container', () => label("BackyardObject_container_1"), 'inspect', 'Container', 616, 400, 565, 420, 'container'),
+      sceneObject('backyard', 'chuck', () => label("BackyardObject_chuck_1"), 'npc', v => v.chuckMet ? 'Chuck' : 'ChuckFirst', 1235, 470, 240, 430, 'chuck', v => v.chuckOut, 'Chuck'),
+      sceneObject('backyard', 'road', () => label("BackyardObject_road_1"), 'travel', 'Road', 25, 300, 235, 280, 'road-exit'),
+      sceneObject('backyard', 'cafe', () => label("BackyardObject_cafe_1"), 'travel', 'Cafe', 1585, 300, 275, 500, 'cafe-door')
     ]
   },
   Start: {},
@@ -516,19 +565,19 @@ const sceneConversations = {
   FinaleLines: dialogue('chuck')
 };
 const inventoryItems = {
-  map: ['Карта-путеводитель', 'InspectMap'],
-  card: ['Подписанная карточка', 'InspectCard'],
-  wallet: ['Кошелёк с деньгами', 'InspectWallet'],
-  porridge: ['Каша с потрохами', 'InspectPorridge'],
-  photo: ['Памятная фотография', 'InspectPhoto'],
-  steak: ['Стейк с клюквенным соусом', 'InspectSteak'],
-  cap: ['Жёлтая бейсбольная кепка', 'InspectCap'],
-  tool: ['Инструмент', 'InspectTool'],
-  clue: ['Скомканная записка', 'InspectClue']
+  map: ["Item_map", "InspectMap"],
+  card: ["Item_card", "InspectCard"],
+  wallet: ["Item_wallet", "InspectWallet"],
+  porridge: ["Item_porridge", "InspectPorridge"],
+  photo: ["Item_photo", "InspectPhoto"],
+  steak: ["Item_steak", "InspectSteak"],
+  cap: ["Item_cap", "InspectCap"],
+  tool: ["Item_tool", "InspectTool"],
+  clue: ["Item_clue", "InspectClue"]
 };
 const itemImage = id => `assets/items/${id}.svg`;
 
-// Render each reached passage once. Keep its original macros, links and author text.
+// Evaluate each reached passage once. Screen boundaries come from the compiled Markdown.
 function scenePassage(name) {
   const content = document.createElement('div');
   const source = Story.get(name).processText();
@@ -537,24 +586,14 @@ function scenePassage(name) {
   new Wikifier(content, markup);
   const redirect = content.querySelector('[data-scene-next]')?.dataset.sceneNext;
   if (redirect) return { redirect };
-  const choices = [...content.querySelectorAll('a[data-passage]')].map(link => {
-    const choice = { text: link.textContent, passage: link.dataset.passage };
-    link.remove();
-    return choice;
-  });
-  const steps = content.innerHTML.split(/<br\s*\/?>/i).flatMap(html => {
-    const part = document.createElement('div');
-    part.innerHTML = html.trim();
-    if (!part.textContent.trim()) return [];
-    const label = part.firstElementChild;
-    if (label?.matches('span') && label.textContent.endsWith(':')) {
-      const speaker = label.textContent.slice(0, -1);
-      label.remove();
-      return [{ speaker, text: part.textContent.trim().replace(/^—\s*/, '') }];
-    }
-    return [{ html: part.innerHTML, speaker: part.querySelector('em') ? '' : 'Майкл' }];
-  });
-  return { steps, choices };
+  const choices = [...content.querySelectorAll('a[data-story-option]')].map(link => ({
+    id: link.dataset.storyOption,
+    text: link.textContent,
+    passage: link.dataset.passage,
+    kind: link.dataset.storyKind
+  }));
+  const terminal = [...content.querySelectorAll('[data-story-terminal]')].at(-1)?.dataset.storyTerminal;
+  return { steps: renderedStorySteps(content), choices, terminal };
 }
 
 (function () {
@@ -605,9 +644,7 @@ function scenePassage(name) {
       return entry;
     });
     const message = root.querySelector('.scene-message');
-    const arrival = message.innerHTML.split(/<br\s*\/?>/i)
-      .map(fragment => Object.assign(document.createElement('div'), { innerHTML: fragment }).textContent.trim())
-      .filter(Boolean);
+    const arrival = renderedStorySteps(message);
     message.replaceChildren();
     const back = document.createElement('button');
     back.type = 'button'; back.textContent = '←'; back.setAttribute('aria-label', 'Назад');
@@ -688,18 +725,19 @@ function scenePassage(name) {
       if (busy() || !inventoryButton) return;
       cancelItem();
       grid.replaceChildren();
-      for (const [id, [label, inspect]] of Object.entries(inventoryItems)) {
+      for (const [id, [labelId, inspect]] of Object.entries(inventoryItems)) {
         if (!State.variables[id]) continue;
+        const captionText = label(labelId);
         const cell = document.createElement('button');
         cell.type = 'button';
         cell.className = 'inventory-cell';
         cell.dataset.item = id;
-        cell.setAttribute('aria-label', label);
+        cell.setAttribute('aria-label', captionText);
         const img = document.createElement('img');
         img.alt = '';
         img.src = itemImage(id);
         const caption = document.createElement('span');
-        caption.textContent = label;
+        caption.textContent = captionText;
         cell.append(img, caption);
         grid.append(cell);
         cell.addEventListener('click', event => {
@@ -733,12 +771,19 @@ function scenePassage(name) {
         if (step.onEnter) step.onEnter();
         if (conversation) conversation.history.push(step);
       }
-      if (step.html) line.innerHTML = step.html;
-      else line.textContent = step.text;
+      line.replaceChildren();
+      if (sequence.inlineSpeaker && step.speaker) {
+        const name = document.createElement('span');
+        name.style.color = '#8e4234';
+        name.textContent = step.speaker + ':';
+        line.append(name, ' — ');
+      }
+      writeStoryText(line, step);
       speech.scrollTop = 0;
-      speaker.textContent = conversation ? (step.speaker || '') : '';
-      michael.classList.toggle('is-speaking', step.speaker === 'Майкл');
-      partner.classList.toggle('is-speaking', Boolean(step.speaker && step.speaker !== 'Майкл'));
+      const voice = step.speaker || (step.italic ? '' : 'Майкл');
+      speaker.textContent = conversation ? voice : (!sequence.inlineSpeaker ? step.speaker || '' : '');
+      michael.classList.toggle('is-speaking', voice === 'Майкл');
+      partner.classList.toggle('is-speaking', Boolean(voice && voice !== 'Майкл'));
       back.disabled = i === 0;
       message.hidden = false;
       root.classList.add('has-dialogue');
@@ -783,19 +828,19 @@ function scenePassage(name) {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = option.text;
-        if (state?.includes(option.passage)) button.classList.add('is-used');
+        if (state?.includes(option.id)) button.classList.add('is-used');
         button.addEventListener('click', () => {
           if (!history.hidden) return;
           choices.hidden = true;
           review = null;
           next.disabled = false;
-          if (conversation && option.text === 'Уйти' && option.passage === conversation.end) {
+          if (conversation && option.kind === 'leave' && option.passage === conversation.end) {
             endInteraction();
           } else {
             if (conversation?.repeatKey) {
               const used = State.variables.sceneDialogueUsed ??= {};
               const topics = used[conversation.repeatKey] ??= [];
-              if (!topics.includes(option.passage)) topics.push(option.passage);
+              if (!topics.includes(option.id)) topics.push(option.id);
             }
             playScenePassage(option.passage);
           }
@@ -820,10 +865,15 @@ function scenePassage(name) {
       }
       const page = scenePassage(name);
       if (page.redirect) { playScenePassage(page.redirect, previous); return; }
-      const follow = page.choices.find(option => option.text === 'Продолжить' || scene.sequenceExits?.includes(option.passage));
+      const follow = page.choices.find(option => option.kind === 'next' || scene.sequenceExits?.includes(option.passage));
       const finish = () => {
         const preceding = sequence;
-        if (follow && follow.passage !== conversation?.topics) {
+        if (page.terminal === 'end') {
+          endInteraction();
+        } else if (page.terminal === 'choices' && conversation?.topics) {
+          sequence = null;
+          openChoices(scenePassage(conversation.topics).choices, preceding);
+        } else if (follow && follow.passage !== conversation?.topics) {
           playScenePassage(follow.passage, sequence);
         } else if (follow && conversation?.topics) {
           sequence = null;
@@ -831,7 +881,7 @@ function scenePassage(name) {
         } else {
           sequence = null;
           const options = page.choices.filter(option => !sceneExit.has(option.passage) && option !== follow);
-          if (options.length || (conversation?.topics && page.choices.some(option => option.text === 'Уйти'))) {
+          if (options.length || (conversation?.topics && page.choices.some(option => option.kind === 'leave'))) {
             openChoices(page.choices, preceding);
           }
           else endInteraction();
@@ -892,9 +942,9 @@ function scenePassage(name) {
     historyToggle.addEventListener('click', () => {
       historyLines.replaceChildren(...conversation.history.map(step => {
         const li = document.createElement('li');
-        const plain = document.createElement('div');
-        if (step.html) plain.innerHTML = step.html;
-        li.textContent = (step.speaker ? step.speaker + ': ' : '') + (step.text ?? plain.textContent);
+        const voice = step.speaker || (step.italic ? '' : 'Майкл');
+        if (voice) li.append(voice + ': ');
+        writeStoryText(li, step);
         return li;
       }));
       history.hidden = false;
@@ -927,7 +977,7 @@ function scenePassage(name) {
       }
     }, true);
     if (scene.entry) playScenePassage(scene.entry);
-    else if (arrival.length) start({ steps: arrival.map(text => ({ text })) });
+    else if (arrival.length) start({ steps: arrival });
     function resize() {
       const scale = Math.min(root.clientWidth / W, root.clientHeight / H);
       stage.style.transform = `scale(${scale})`;
@@ -1014,15 +1064,12 @@ function scenePassage(name) {
 <div class="game-scene" data-scene="Start">
 <div class="scene-overlay scene-intro">
 <<nobr>>
-<p>В этой игре вы играете за Майкла Пилигрима — молодого парня, которому недавно исполнилось 18 лет.</p>
+<<storyPage "Introduction_1">>
+<<storyPage "Introduction_2">>
+<<storyPage "Introduction_3">>
+<<storyPage "Introduction_4">>
 
-<p>Незадолго до начала событий игры Майкл неожиданно узнал, что давно исчезнувший из его жизни отец завещал ему мотоцикл, чёрную кожаную куртку и карту-путеводитель по западному побережью Америки.</p>
-
-<p>Майклу предстоит посетить все отмеченные на карте места, разыскать друзей отца и сообщить им о его гибели. Взамен он получит части кодовой фразы, необходимой для открытия банковского сейфа, который ждёт его в конце путешествия.</p>
-
-<p>Эта игра представляет собой небольшой эпизод из его большого путешествия.</p>
-
-<div>[[Приступить->Prologue]]</div>
+<div><<storyLink "Start_Prologue" "Prologue" "choice">></div>
 <</nobr>>
 </div>
 <div class="scene-overlay scene-message"></div>
@@ -1032,52 +1079,42 @@ function scenePassage(name) {
 <div class="game-scene" data-scene="Prologue"><div class="scene-overlay scene-message"></div></div>
 
 :: PrologueText
-Весь вчерашний день я добирался от мотеля до этого захолустья под названием Санни-Бей. Городок меньше моего и, наверное, ещё менее известный.
+<<storyText "PrologueText">>
 
-Судя по записке, здесь живёт приятель батька — Чак Никклз. Спасибо, батёк, что на этот раз хотя бы адрес написал.
-
-Надеюсь, в этот раз всё пройдёт быстро.
-
-[[Продолжить->PrologueSearch]]
+<<storyLink "PrologueText_PrologueSearch" "PrologueSearch" "next">>
 
 :: PrologueSearch
 <div class="game-scene" data-scene="PrologueSearch"><div class="scene-overlay scene-message"></div></div>
 
 :: PrologueSearchText
-Приехав к дому, я обнаружил, что в нём живут другие люди — молодая пара. Я поспрашивал их о прежнем хозяине. Хвала небесам, здесь все друг друга знают, в том числе и местного бомжа по прозвищу Безумный Бедняга Чак, чей магазин спортинвентаря сгорел лет пять-шесть назад, а долги, к сожалению, нет.
+<<storyText "PrologueSearchText">>
 
-Ребята сказали, что теперь мне нужно ехать к кафе «У Фло», которое находится где-то на трассе. Мол, там он теперь и околачивается.
-
-Вот так «совпадение»: это самое кафе тоже было отмечено на этой сраной карте.
-
-[[Продолжить->PrologueRide]]
+<<storyLink "PrologueSearchText_PrologueRide" "PrologueRide" "next">>
 
 :: PrologueRide
 <div class="game-scene" data-scene="PrologueRide"><div class="scene-overlay scene-message"></div></div>
 
 :: PrologueRideText
-Вновь сев на байк и направившись к этому кафе, я почувствовал, что с ним что-то не так. Не те вибрации, не те звуки, да и дыма из выхлопной трубы стало слишком много.
+<<storyText "PrologueRideText">>
 
-После того как разберусь с этим Чаком, нужно будет заехать к механику. Надеюсь, он тут есть, иначе придётся молиться, чтобы байк не заглох где-нибудь по дороге к следующему месту назначения.
-
-[[Продолжить->Road]]
+<<storyLink "PrologueRideText_Road" "Road" "next">>
 
 :: Road
 <<set $place = "Road">>
 <div class="game-scene" data-scene="Road">
-  <div class="scene-overlay scene-title">Улица перед кафе</div>
+  <div class="scene-overlay scene-title"><<storyLabel "RoadTitle">></div>
   <div class="scene-overlay scene-inventory"><button type="button">Инвентарь</button></div>
-  <div class="scene-overlay scene-message"><<if ! $roadSeen>>Ну вот, приехали. Я наконец-то у «Фло». Обычная забегаловка. Надеюсь, Безумный Бедняга Чак сегодня на месте.<</if>></div>
+  <div class="scene-overlay scene-message"><<if ! $roadSeen>><<storyText "RoadArrival">><</if>></div>
 </div>
 <<set $roadSeen = true>>
 
 :: Cafe
 <<set $place = "Cafe">>
 <div class="game-scene" data-scene="Cafe">
-<div class="scene-overlay scene-title">Кафе «У Фло»</div>
+<div class="scene-overlay scene-title"><<storyLabel "CafeTitle">></div>
 <div class="scene-overlay scene-inventory"><button type="button">Инвентарь</button></div>
 <div class="scene-overlay scene-message">
-<<if ! $cafeSeen>>В кафе пахнет кофе и горячей едой. <<if $kristinKnown>>Кристин<</if>><<if ! $kristinKnown>>Официантка<</if>> работает в зале. <<if $cap>>За столиками осталось двое посетителей.<</if>><<if ! $cap>>За столиками сидят трое посетителей.<</if>> На стене — фотографии прежних гостей.<</if>>
+<<if ! $cafeSeen>><<if $kristinKnown && $cap>><<storyText "CafeArrival_11">><<elseif $kristinKnown>><<storyText "CafeArrival_10">><<elseif $cap>><<storyText "CafeArrival_01">><<else>><<storyText "CafeArrival_00">><</if>><</if>>
 </div>
 </div>
 <<set $cafeSeen = true>>
@@ -1085,12 +1122,12 @@ function scenePassage(name) {
 :: Backyard
 <<set $place = "Backyard">>
 <div class="game-scene" data-scene="Backyard">
-<div class="scene-overlay scene-title">Задний двор</div>
+<div class="scene-overlay scene-title"><<storyLabel "BackyardTitle">></div>
 <div class="scene-overlay scene-message">
-<<if ! $backyardSeen>>Задний двор. Пахнет тут явно не стейками.<</if>>
-<<if ! $chuckInfo && ! $yardBeforeInfoSeen>>Хм… Чака здесь вроде бы нет. Может, спросить у местных в кафе? Или осмотреться здесь повнимательнее.
+<<if ! $backyardSeen>><<storyText "BackyardArrival_1">><</if>>
+<<if ! $chuckInfo && ! $yardBeforeInfoSeen>><<storyText "BackyardArrival_2">>
 <<set $yardBeforeInfoSeen = true>><</if>>
-<<if $chuckInfo && ! $yardAfterInfoSeen && ! $chuckOut>>Официантка сказала мне, что Чак живёт вон в том контейнере. И чтобы его выманить, нужно просто поставить кашу у бака и сказать, что принёс обед.
+<<if $chuckInfo && ! $yardAfterInfoSeen && ! $chuckOut>><<storyText "BackyardArrival_3">>
 <<set $yardAfterInfoSeen = true>><</if>>
 </div>
 <div class="scene-overlay scene-inventory"><button type="button">Инвентарь</button></div>
@@ -1098,834 +1135,507 @@ function scenePassage(name) {
 <<set $backyardSeen = true>>
 
 :: StreetBin
-<<if $item !== "">>И зачем мне это делать?<</if>>
-<<if $item === "" && ! $binSeen>>О да, и правда, мне стоит заглянуть в мусорку. Там ведь и вправду что-то же ес…
+<<if $item !== "">><<storyText "StreetBin_1">><</if>>
+<<if $item === "" && ! $binSeen>><<storyText "StreetBin_2">>
 
-[[Продолжить->StreetBinTake]]<</if>>
-<<if $item === "" && $binSeen>>Ладно, там теперь остались только гнилые куски пищи, упаковки и недокуренные сигареты. Больше ничего интересного.<</if>>
+<<storyLink "StreetBin_StreetBinTake" "StreetBinTake" "next">><</if>>
+<<if $item === "" && $binSeen>><<storyText "StreetBin_3">><</if>>
 
-[[Вернуться на улицу->Road]]
+<<storyLink "StreetBin_Road" "Road" "choice">>
 
 :: StreetBinTake
 <<set $binSeen = true>><<set $wallet = true>>
-Погоди-ка, это что, кто-то набитый кошелёк выбросил? Вот так пруха! Теперь это моё. Всё-таки почаще нужно заглядывать в мусорки.
+<<storyText "StreetBinTake">>
 
-//Получен кошелёк с деньгами.//
-
-[[Вернуться на улицу->Road]]
+<<storyLink "StreetBinTake_Road" "Road" "choice">>
 
 :: Sign
-<<if $item === "">>«У Фло». Просто, типично. Скорее всего, часть лампочек перегорела, так же как в «Забегаловке Мика» у меня дома.<</if>>
-<<if $item !== "">>Вряд ли из этого что-нибудь получится.<</if>>
+<<if $item === "">><<storyText "Sign_1">><</if>>
+<<if $item !== "">><<storyText "Sign_2">><</if>>
 
-[[Вернуться на улицу->Road]]
+<<storyLink "Sign_Road" "Road" "choice">>
 
 :: Building
-<<if $item === "">>Их что, как под копирку, не сговариваясь, строить решили? Наверное, там ещё и официантка на роликах еду развозит.<</if>>
-<<if $item !== "">>Не думаю, что это здесь пригодится.<</if>>
+<<if $item === "">><<storyText "Building_1">><</if>>
+<<if $item !== "">><<storyText "Building_2">><</if>>
 
-[[Вернуться на улицу->Road]]
-
-:: Motorcycle
-<<if $item === "tool" && $bikeBroken && $tool && ! $fixed>>Ну что ж, батёк. Надеюсь, ты хотя бы нормальный байк мне оставил.
-
-Поковырявшись некоторое время в мотоцикле и следуя советам механика, я вроде бы разобрался с проблемой.
-
-Ну, теперь самое интересное. Заведётся или нет?
-<<set $fixed = true>><<set $item = "">><</if>>
-<<if $item === "tool" && ! $bikeBroken>>Пока Майкл не знает, что нужно чинить.<</if>>
-<<if $item === "tool" && $fixed>>Мотоцикл уже исправен.<</if>>
-<<if ! ($item === "") && ! ($item === "tool")>>Нет, это явно не то.<</if>>
-<<if $item === "" && $bikeSeen && ! $chuckOut && ! $attemptOver>>Я пока ещё не нашёл Чака. Рано отсюдова валить.<</if>>
-<<if $item === "" && $chuckOut && ! $attemptOver>>Не-а, я пока не вправил этому придурку башку. Мне есть чем заняться.<</if>>
-<<if $item === "" && ! $bikeSeen && ! $chuckOut && ! $attemptOver>>Железному коню что-то плоховато сегодня. Надеюсь, в окрестностях есть механик. Нужно будет к нему наведаться.
-<<set $bikeSeen = true>><</if>>
-<<if $item === "" && $bikeBroken && ! $fixed>>На нерабочем байке я далеко не уеду. Нужно найти способ его починить.<</if>>
-<<if $item === "" && $attemptOver && ! $bikeBroken>>Ну что, железный конь, поехали отсюдова.
-
-Я повернул ключ и попытался завести двигатель.
-
-Байк издал несколько жалких звуков и затих.
-
-<span style="color: #8e4234">Майкл:</span> — Да вы, блядь, издеваетесь?!
-
-Повторная попытка ничего не дала.
-
-Отлично. Просто замечательно. Придётся возвращаться к механику.
-<<set $bikeBroken = true>><</if>>
-<<if $fixed>>[[Запустить двигатель->Finale]]<</if>>
-
-[[Вернуться на улицу->Road]]
+<<storyLink "Building_Road" "Road" "choice">>
 
 :: CafeLook
-[[Осмотреть кафе->CafeInterior]]
-[[Осмотреть стену с фотографиями->CafeWallIntro]]
-[[Осмотреть людей->CafePeople]]
-[[Осмотреть вывеску с меню->CafeMenuSign]]
-[[Вернуться->Cafe]]
+<<storyLink "CafeLook_CafeInterior" "CafeInterior" "choice">>
+<<storyLink "CafeLook_CafeWallIntro" "CafeWallIntro" "choice">>
+<<storyLink "CafeLook_CafePeople" "CafePeople" "choice">>
+<<storyLink "CafeLook_CafeMenuSign" "CafeMenuSign" "choice">>
+<<storyLink "CafeLook_Cafe" "Cafe" "choice">>
 
 :: CafeInterior
-Американские флаги, чучело быка, пластиковый орёл, фотографии побережья. Обычные украшения таких мест. Вон даже стена с фотографиями людей, которые здесь бывали. Наверное, там есть и фотка с моим отцом, раз это его любимое место.
+<<storyText "CafeInterior">>
 
-[[Вернуться->CafeLook]]
+<<storyLink "CafeInterior_CafeLook" "CafeLook" "choice">>
 
 :: CafeWallIntro
-На вывеске над фотографиями написано: «Рады будем видеть их снова».
+<<storyText "CafeWallIntro">>
 
-[[Продолжить->CafeWallMiddle]]
-[[Вернуться->CafeLook]]
+<<storyLink "CafeWallIntro_CafeWallMiddle" "CafeWallMiddle" "next">>
+<<storyLink "CafeWallIntro_CafeLook" "CafeLook" "choice">>
 
 :: CafeWallMiddle
-Интересно, кто-нибудь из них хоть раз сюда возвращался? Кроме батька, конечно.
+<<storyText "CafeWallMiddle">>
 
-[[Продолжить->CafeWall]]
-[[Вернуться->CafeLook]]
+<<storyLink "CafeWallMiddle_CafeWall" "CafeWall" "next">>
+<<storyLink "CafeWallMiddle_CafeLook" "CafeLook" "choice">>
 
 :: CafeWall
 <<set $wallSeen = true>>
-<<if ! $photo>>О, а вот и его фотка. И, я так понимаю, рядом с ним тот самый Чак.<</if>>
-<<if $chuckMet && ! $photo>>[[Снять фотографию->TakePhoto]]<</if>>
-<<if $photo>>Фотка уже у меня.<</if>>
+<<if ! $photo>><<storyText "CafeWall_1">><</if>>
+<<if $chuckMet && ! $photo>><<storyLink "CafeWall_TakePhoto" "TakePhoto" "choice">><</if>>
+<<if $photo>><<storyText "CafeWall_2">><</if>>
 
-[[Вернуться->CafeLook]]
+<<storyLink "CafeWall_CafeLook" "CafeLook" "choice">>
 
 :: TakePhoto
 <<set $photo = true>>
-Вот она. Батёк и, судя по всему, Чак. Надеюсь, Кристин не будет против, если я ненадолго её позаимствую.
+<<storyText "TakePhoto">>
 
-//Получена памятная фотография.//
-
-[[Вернуться->CafeLook]]
+<<storyLink "TakePhoto_CafeLook" "CafeLook" "choice">>
 
 :: CafePeople
-Люди как люди. Похожи на синих воротничков. Официантка, правда, выглядит не к месту со своими ярко-красными крашеными волосами.
+<<storyText "CafePeople">>
 
-[[Вернуться->CafeLook]]
+<<storyLink "CafePeople_CafeLook" "CafeLook" "choice">>
 
 :: CafeMenuSign
-Обычное меню. Обычные вафли и обычная яичница с беконом. Ничего примечательного. Хотя тут готовят стейки. Не уверен, что я видел их в других придорожных кафе. Можно даже соус выбрать.
+<<storyText "CafeMenuSign">>
 
-[[Вернуться->CafeLook]]
+<<storyLink "CafeMenuSign_CafeLook" "CafeLook" "choice">>
 
 :: CafeTalk
-С кем поговорить?
+<<storyText "CafeTalk">>
 
-<<if ! $kristinKnown>>[[Поговорить с официанткой->Kristin]]<</if>>
-<<if $kristinKnown>>[[Поговорить с Кристин->Kristin]]<</if>>
-<<if ! $cap && ! $patronOneGreeted>>[[Поговорить с человеком в жёлтой кепке->PatronOne]]<</if>>
-<<if ! $cap && $patronOneGreeted>>[[Поговорить с Бобби->PatronOne]]<</if>>
-<<if ! $mechanicGreeted>>[[Поговорить с человеком за барным столиком->Mechanic]]<</if>>
-<<if $mechanicGreeted>>[[Поговорить с Игорем->Mechanic]]<</if>>
-[[Поговорить с усталым человеком->PatronTwo]]
-[[Вернуться->Cafe]]
+<<if ! $kristinKnown>><<storyLink "CafeTalk_Kristin" "Kristin" "choice">><</if>>
+<<if $kristinKnown>><<storyLink "CafeTalk_Kristin_alternate" "Kristin" "choice">><</if>>
+<<if ! $cap && ! $patronOneGreeted>><<storyLink "CafeTalk_PatronOne" "PatronOne" "choice">><</if>>
+<<if ! $cap && $patronOneGreeted>><<storyLink "CafeTalk_PatronOne_alternate" "PatronOne" "choice">><</if>>
+<<if ! $mechanicGreeted>><<storyLink "CafeTalk_Mechanic" "Mechanic" "choice">><</if>>
+<<if $mechanicGreeted>><<storyLink "CafeTalk_Mechanic_alternate" "Mechanic" "choice">><</if>>
+<<storyLink "CafeTalk_PatronTwo" "PatronTwo" "choice">>
+<<storyLink "CafeTalk_Cafe" "Cafe" "choice">>
 
 :: Kristin
-<<if $item !== "">>Не думаю, что это здесь пригодится.<</if>>
-<<if $item !== "">>[[Вернуться->CafeTalk]]<</if>>
+<<if $item !== "">><<storyText "Kristin">><</if>>
+<<if $item !== "">><<storyLink "Kristin_CafeTalk" "CafeTalk" "choice">><</if>>
 
 :: KristinTalk
-<<if $kristinGreeted && ! $kristinKnown>><span style="color: #2e5c67">Официантка:</span> — Что-нибудь ещё?<</if>>
-<<if $kristinGreeted && $kristinKnown>><span style="color: #2e5c67">Кристин:</span> — Ну что, Майкл, чем ещё могу помочь?<</if>>
-<<if ! $kristinGreeted>><span style="color: #2e5c67">Официантка:</span> — Добро пожаловать к Фло! Что будете заказывать?
-
-<span style="color: #8e4234">Майкл:</span> — Пока ничего. Хотел кое-что спросить.
-
-<span style="color: #2e5c67">Официантка:</span> — Ну, спрашивайте. Сегодня всё равно особо работы нет.
+<<if $kristinGreeted && ! $kristinKnown>><<storyText "KristinTalk_1">><</if>>
+<<if $kristinGreeted && $kristinKnown>><<storyText "KristinTalk_2">><</if>>
+<<if ! $kristinGreeted>><<storyText "KristinTalk_3">>
 <<set $kristinGreeted = true>><</if>>
 
 <<include "KristinTopics">>
 
 :: KristinTopics
-[[Что это за место?->KristinPlace]]
-[[Не знаете Чака Никклза?->KristinChuck]]
-<<if $wallSeen>>[[Что за фотографии на стене?->KristinPhotos]]<</if>>
-<<if $noteRead && ! $steak>>[[Заказать стейк с клюквенным соусом->OrderSteak]]<</if>>
-<<if $cafeAsked>>[[Расскажите о своей матери.->KristinOwner]]<</if>>
-<<if $cafeAsked && ! $kristinKnown>>[[А вас как зовут?->KristinSelf]]<</if>>
-<<if $kristinKnown>>[[Что такая дама с необычными волосами тут забыла?->KristinDream]]<</if>>
-[[Уйти->CafeTalk]]
+<<storyLink "KristinTopics_KristinPlace" "KristinPlace" "choice">>
+<<storyLink "KristinTopics_KristinChuck" "KristinChuck" "choice">>
+<<if $wallSeen>><<storyLink "KristinTopics_KristinPhotos" "KristinPhotos" "choice">><</if>>
+<<if $noteRead && ! $steak>><<storyLink "KristinTopics_OrderSteak" "OrderSteak" "choice">><</if>>
+<<if $cafeAsked>><<storyLink "KristinTopics_KristinOwner" "KristinOwner" "choice">><</if>>
+<<if $cafeAsked && ! $kristinKnown>><<storyLink "KristinTopics_KristinSelf" "KristinSelf" "choice">><</if>>
+<<if $kristinKnown>><<storyLink "KristinTopics_KristinDream" "KristinDream" "choice">><</if>>
+<<storyLink "KristinTopics_CafeTalk" "CafeTalk" "leave">>
 
 :: KristinPlace
 <<set $cafeAsked = true>>
-<span style="color: #8e4234">Майкл:</span> — Давно это кафе здесь стоит?
+<<storyText "KristinPlace">>
 
-<span style="color: #2e5c67">Официантка:</span> — Лет тридцать, наверное. Моя мама открыла его ещё до моего рождения.
-
-<span style="color: #8e4234">Майкл:</span> — И всё это время ничего не менялось?
-
-<span style="color: #2e5c67">Официантка:</span> — Почему же? Лет пять назад вывеску поменяли.
-
-[[Продолжить->KristinTopics]]
+<<storyLink "KristinPlace_KristinTopics" "KristinTopics" "next">>
 
 :: KristinOwner
-<span style="color: #8e4234">Майкл:</span> — Значит, Фло — ваша мать?
+<<storyText "KristinOwner">>
 
-<span style="color: #2e5c67">Официантка:</span> — Ага. Вообще её зовут Флоренс, но все зовут её Фло. Она здесь практически всех знает.
-
-<span style="color: #8e4234">Майкл:</span> — Наверное, много историй может рассказать.
-
-<span style="color: #2e5c67">Официантка:</span> — О, поверьте, если она начнёт, вы отсюда до вечера не уйдёте.
-
-[[Продолжить->KristinTopics]]
+<<storyLink "KristinOwner_KristinTopics" "KristinTopics" "next">>
 
 :: KristinSelf
-<span style="color: #8e4234">Майкл:</span> — А вас как зовут?
-
-<span style="color: #2e5c67">Официантка:</span> — Кристин. Но местные обычно зовут меня Кристи. А вас?
-
-<span style="color: #8e4234">Майкл:</span> — Майкл.
-
-<span style="color: #2e5c67">Кристин:</span> — Приятно познакомиться, Майкл.
+<<storyText "KristinSelf">>
 <<set $kristinKnown = true>>
 
-[[Продолжить->KristinTopics]]
+<<storyLink "KristinSelf_KristinTopics" "KristinTopics" "next">>
 
 :: KristinDream
-<span style="color: #8e4234">Майкл:</span> — Расскажи, что такая дама с необычными волосами тут забыла?
+<<storyText "KristinDream">>
 
-<span style="color: #2e5c67">Кристин:</span> — А что, по-твоему, я здесь не вписываюсь?
-
-<span style="color: #8e4234">Майкл:</span> — Ну, немного.
-
-<span style="color: #2e5c67">Кристин:</span> — Вообще-то я хотела стать актрисой. Даже поступила в театральный вуз. Думала, наконец-то выберусь из Санни-Бей.
-
-<span style="color: #8e4234">Майкл:</span> — И что случилось?
-
-[[Продолжить->KristinDreamMore]]
+<<storyLink "KristinDream_KristinDreamMore" "KristinDreamMore" "next">>
 
 :: KristinDreamMore
-<span style="color: #2e5c67">Кристин:</span> — Мама заболела. А у меня ещё младший брат. Пришлось вернуться домой и заняться кафе.
+<<storyText "KristinDreamMore">>
 
-<span style="color: #8e4234">Майкл:</span> — И ты просто бросила всё?
-
-<span style="color: #2e5c67">Кристин:</span> — Не то чтобы просто. Несколько ночей не спала, думала, правильно ли поступила.
-
-<span style="color: #8e4234">Майкл:</span> — Жалеешь?
-
-<span style="color: #2e5c67">Кристин:</span> — Иногда. Я ведь действительно хотела стать актрисой. Но и семью свою люблю.
-
-[[Продолжить->KristinDreamEnd]]
+<<storyLink "KristinDreamMore_KristinDreamEnd" "KristinDreamEnd" "next">>
 
 :: KristinDreamEnd
-<span style="color: #8e4234">Майкл:</span> — Паршивая ситуация.
+<<storyText "KristinDreamEnd">>
 
-<span style="color: #2e5c67">Кристин:</span> — Бывает. Не всё в этой жизни можно понять. Почему что-то случается, почему люди поступают так, а не иначе…
-
-<span style="color: #2e5c67">Кристин:</span> — Иногда остаётся просто принять то, что произошло, и двигаться дальше.
-
-<span style="color: #8e4234">Майкл:</span> — Наверное…
-
-//Принять и двигаться дальше, значит… Интересно, что бы она сказала на моём месте.//
-
-[[Продолжить->KristinTopics]]
+<<storyLink "KristinDreamEnd_KristinTopics" "KristinTopics" "next">>
 
 :: KristinPhotos
-<span style="color: #8e4234">Майкл:</span> — А что это за фотографии у вас на стене?
+<<storyText "KristinPhotos">>
 
-<span style="color: #2e5c67">Кристин:</span> — Мама любит фотографировать посетителей. Там постоянные клиенты, победители всяких местных конкурсов и просто люди, которые когда-то сюда заезжали.
-
-<span style="color: #8e4234">Майкл:</span> — Кажется, на одной из фотографий мой отец.
-
-<span style="color: #2e5c67">Кристин:</span> — Правда? Забавно. Видимо, он тоже любил это место.
-
-[[Продолжить->KristinTopics]]
+<<storyLink "KristinPhotos_KristinTopics" "KristinTopics" "next">>
 
 :: KristinChuck
-<<if ! $chuckInfo>><span style="color: #8e4234">Майкл:</span> — Не знаете некоего Чака Никклза? Мне сказали, что он здесь околачивается.
+<<if ! $chuckInfo>><<storyText "KristinChuck_1">>
 
-<span style="color: #2e5c67">Кристин:</span> — Безумного Беднягу Чака? Ага, знаю. Мама его ещё с молодости помнит.
+<<storyLink "KristinChuck_KristinChuckMore" "KristinChuckMore" "next">><</if>>
+<<if $chuckInfo && ! $chuckOut>><<storyText "KristinChuck_2">>
 
-<span style="color: #8e4234">Майкл:</span> — И где мне его найти?
+<<storyLink "KristinChuck_KristinTopics" "KristinTopics" "next">><</if>>
+<<if $chuckInfo && $chuckOut>><<storyText "KristinChuck_3">>
 
-<span style="color: #2e5c67">Кристин:</span> — На заднем дворе. Он поселился в старом мусорном контейнере.
-
-[[Продолжить->KristinChuckMore]]<</if>>
-<<if $chuckInfo && ! $chuckOut>><span style="color: #2e5c67">Кристин:</span> — Поставь кашу возле контейнера и позови его. Должно сработать.
-
-[[Продолжить->KristinTopics]]<</if>>
-<<if $chuckInfo && $chuckOut>><span style="color: #2e5c67">Кристин:</span> — Ну как, получилось с ним поговорить?
-
-<span style="color: #8e4234">Майкл:</span> — Пока не особо.
-
-[[Продолжить->KristinTopics]]<</if>>
+<<storyLink "KristinChuck_KristinTopics" "KristinTopics" "next">><</if>>
 
 :: KristinChuckMore
-<span style="color: #8e4234">Майкл:</span> — В контейнере?
-
-<span style="color: #2e5c67">Кристин:</span> — Да. После того как его магазин сгорел, он совсем с ума сошёл. Уже лет пять толком ничего не помнит. Иногда даже меня не узнаёт.
-
-<span style="color: #8e4234">Майкл:</span> — Охренеть. И как мне с ним поговорить?
-
-<span style="color: #2e5c67">Кристин:</span> — Возьми вот эту кашу с потрохами. Поставь возле контейнера и скажи, что принёс обед. Он вылезет.
-
-<span style="color: #8e4234">Майкл:</span> — А вы его кормите?
-
-<span style="color: #2e5c67">Кристин:</span> — Ну не бросать же его совсем.
+<<storyText "KristinChuckMore_1">>
 <<set $chuckInfo = true>><<set $porridge = true>>
 
-//Получена каша с потрохами.//
+<<storyText "KristinChuckMore_2">>
 
-[[Продолжить->KristinTopics]]
+<<storyLink "KristinChuckMore_KristinTopics" "KristinTopics" "next">>
 
 :: OrderSteak
-<span style="color: #8e4234">Майкл:</span> — У вас готовят стейк с клюквенным соусом?
+<<storyText "OrderSteak">>
 
-<span style="color: #2e5c67">Кристин:</span> — Конечно. Одно из любимых блюд наших старых клиентов.
-
-<span style="color: #8e4234">Майкл:</span> — Тогда мне один. С собой.
-
-<span style="color: #2e5c67">Кристин:</span> — Сейчас будет.
-
-[[Продолжить->OrderSteakResult]]
+<<storyLink "OrderSteak_OrderSteakResult" "OrderSteakResult" "next">>
 
 :: OrderSteakResult
 <<if $wallet>><<set $steak = true>>
-<span style="color: #2e5c67">Кристин:</span> — Вот, держи. Приятного аппетита.
+<<storyText "OrderSteakResult_1">><</if>>
+<<if ! $wallet>><<storyText "OrderSteakResult_2">><</if>>
 
-<span style="color: #8e4234">Майкл:</span> — Спасибо.
-
-//Получен стейк с клюквенным соусом.//<</if>>
-<<if ! $wallet>><span style="color: #8e4234">Майкл:</span> — Хотя погодите… Мне ведь ещё нужно чем-то за него заплатить.<</if>>
-
-[[Продолжить->KristinTopics]]
+<<storyLink "OrderSteakResult_KristinTopics" "KristinTopics" "next">>
 
 :: PatronOne
 <<if $item === "card" && $card && ! $cap && $chuckMet && $capOriginKnown>><<goto "PatronOneTrade">><</if>>
-<<if $item === "card" && ! ($card && ! $cap && $chuckMet && $capOriginKnown)>>Нет, это явно не то.<</if>>
-<<if ! ($item === "") && ! ($item === "card")>>Не думаю, что это здесь пригодится.<</if>>
-<<if $item !== "">>[[Вернуться->Cafe]]<</if>>
+<<if $item === "card" && ! ($card && ! $cap && $chuckMet && $capOriginKnown)>><<storyText "PatronOne_1">><</if>>
+<<if ! ($item === "") && ! ($item === "card")>><<storyText "PatronOne_2">><</if>>
+<<if $item !== "">><<storyLink "PatronOne_Cafe" "Cafe" "choice">><</if>>
 
 :: PatronOneTalk
 <<if $patronOneGreeted>><<include "PatronOneTopics">><</if>>
-<<if ! $patronOneGreeted>><span style="color: #8e4234">Майкл:</span> — Добрый день.
+<<if ! $patronOneGreeted>><<storyText "PatronOneTalk">>
 
-<span style="color: #62632c">Посетитель:</span> — И тебе не хворать, парень! Проездом?
-
-<span style="color: #8e4234">Майкл:</span> — Вроде того. Майкл.
-
-<span style="color: #62632c">Бобби:</span> — Бобби. Бобби Кручёный!
-
-<span style="color: #8e4234">Майкл:</span> — Кручёный?
-
-[[Продолжить->PatronOneMeetEnd]]<</if>>
+<<storyLink "PatronOneTalk_PatronOneMeetEnd" "PatronOneMeetEnd" "next">><</if>>
 
 :: PatronOneMeetEnd
-<span style="color: #62632c">Бобби:</span> — Ага! Как-то раз на бейсбольном матче поймал мяч после кручёной подачи. Сам не понял, как это у меня получилось. С тех пор все так и зовут.
-
-<span style="color: #8e4234">Майкл:</span> — Впечатляет.
-
-<span style="color: #62632c">Бобби:</span> — Ещё бы!
+<<storyText "PatronOneMeetEnd">>
 <<set $patronOneGreeted = true>>
 
-[[Продолжить->PatronOneTopics]]
+<<storyLink "PatronOneMeetEnd_PatronOneTopics" "PatronOneTopics" "next">>
 
 :: PatronOneTopics
-[[Вы местный?->PatronOneLocal]]
-[[Знаете Чака?->PatronOneChuck]]
-[[Что за кепка?->CapTalk]]
-<<if $chuckMet && $capOriginKnown && $card && ! $cap>>[[Слушайте, а как насчёт обмена?->PatronOneTrade]]<</if>>
-[[Уйти->Cafe]]
+<<storyLink "PatronOneTopics_PatronOneLocal" "PatronOneLocal" "choice">>
+<<storyLink "PatronOneTopics_PatronOneChuck" "PatronOneChuck" "choice">>
+<<storyLink "PatronOneTopics_CapTalk" "CapTalk" "choice">>
+<<if $chuckMet && $capOriginKnown && $card && ! $cap>><<storyLink "PatronOneTopics_PatronOneTrade" "PatronOneTrade" "choice">><</if>>
+<<storyLink "PatronOneTopics_Cafe" "Cafe" "leave">>
 
 :: PatronOneLocal
-<span style="color: #62632c">Бобби:</span> — Родился здесь, здесь и помру. Хороший городок, если не обращать внимания на то, что здесь нихрена не происходит.
+<<storyText "PatronOneLocal">>
 
-<span style="color: #8e4234">Майкл:</span> — Знакомая ситуация.
-
-[[Продолжить->PatronOneTopics]]
+<<storyLink "PatronOneLocal_PatronOneTopics" "PatronOneTopics" "next">>
 
 :: PatronOneChuck
-<span style="color: #62632c">Бобби:</span> — Никклза? Конечно. Раньше у него был неплохой магазин спортинвентаря. Жаль, что с ним такое случилось.
+<<storyText "PatronOneChuck">>
 
-<span style="color: #8e4234">Майкл:</span> — Вы не знаете, где он сейчас?
-
-<span style="color: #62632c">Бобби:</span> — Спроси у официантки. Она лучше знает.
-
-[[Продолжить->PatronOneTopics]]
+<<storyLink "PatronOneChuck_PatronOneTopics" "PatronOneTopics" "next">>
 
 :: CapTalk
-<span style="color: #8e4234">Майкл:</span> — Интересная кепка.
+<<storyText "CapTalk">>
 
-<span style="color: #62632c">Бобби:</span> — О! Это кепка «Солнечных бобров» из того самого победного сезона! Единственного, между прочим.
-
-<span style="color: #8e4234">Майкл:</span> — И давно это было?
-
-<span style="color: #62632c">Бобби:</span> — Лет пятнадцать-двадцать назад. С тех пор эти засранцы ничего выиграть не могут.
-
-[[Продолжить->CapTalkEnd]]
+<<storyLink "CapTalk_CapTalkEnd" "CapTalkEnd" "next">>
 
 :: CapTalkEnd
-<span style="color: #8e4234">Майкл:</span> — Преданный вы болельщик.
-
-<span style="color: #62632c">Бобби:</span> — А куда деваться?
+<<storyText "CapTalkEnd">>
 <<set $capOriginKnown = true>>
 
-[[Продолжить->PatronOneTopics]]
+<<storyLink "CapTalkEnd_PatronOneTopics" "PatronOneTopics" "next">>
 
 :: PatronOneTrade
 <<set $card = false>><<set $cap = true>><<set $item = "">>
-<span style="color: #8e4234">Майкл:</span> — Слушайте, а как насчёт обмена? У меня тут есть одна вещица.
+<<storyText "PatronOneTrade">>
 
-<span style="color: #62632c">Бобби:</span> — Погоди-ка… Это автограф Джона Доу?!
-
-<span style="color: #8e4234">Майкл:</span> — Ну да. Хотите?
-
-<span style="color: #62632c">Бобби:</span> — Ещё бы! Забирай кепку!
-
-[[Продолжить->PatronOneTradeEnd]]
+<<storyLink "PatronOneTrade_PatronOneTradeEnd" "PatronOneTradeEnd" "next">>
 
 :: PatronOneTradeEnd
-<span style="color: #8e4234">Майкл:</span> — Договорились.
+<<storyText "PatronOneTradeEnd">>
 
-<span style="color: #62632c">Бобби:</span> — Ну, парень, ты мне сегодня день сделал. Пойду похвастаюсь приятелям!
-
-Посетитель покидает кафе.
-
-//Получена жёлтая кепка «Солнечных бобров».//
-
-[[Вернуться->Cafe]]
+<<storyLink "PatronOneTradeEnd_Cafe" "Cafe" "choice">>
 
 :: PatronTwo
-<<if $item !== "">>И зачем мне это делать?
-[[Вернуться к посетителям->Cafe]]<</if>>
+<<if $item !== "">><<storyText "PatronTwo">>
+<<storyLink "PatronTwo_Cafe" "Cafe" "choice">><</if>>
 
 :: PatronTwoTalk
-<<if ! $tiredGreeted>><span style="color: #8e4234">Майкл:</span> — Приветствую, приятель.
-
-<span style="color: #62632c">Посетитель:</span> — Чувак, я тебя знаю?
-
-<span style="color: #8e4234">Майкл:</span> — Нет, но…
-
-<span style="color: #62632c">Посетитель:</span> — Тогда не мешай.
+<<if ! $tiredGreeted>><<storyText "PatronTwoTalk">>
 <<set $tiredGreeted = true>><</if>>
 
-<<if ! $tiredChuckAsked>>[[Ты знаешь Чака?->PatronTwoChuck]]<</if>>
-<<if ! $tiredMoodAsked>>[[Что ты такой хмурый?->PatronTwoMood]]<</if>>
-[[Уйти->Cafe]]
+<<if ! $tiredChuckAsked>><<storyLink "PatronTwoTalk_PatronTwoChuck" "PatronTwoChuck" "choice">><</if>>
+<<if ! $tiredMoodAsked>><<storyLink "PatronTwoTalk_PatronTwoMood" "PatronTwoMood" "choice">><</if>>
+<<storyLink "PatronTwoTalk_Cafe" "Cafe" "leave">>
 
 :: PatronTwoChuck
 <<set $tiredChuckAsked = true>>
-<span style="color: #8e4234">Майкл:</span> — Слушай, я отвяну от тебя, но только скажи мне: ты не знаешь некоего Безумного Чака?
+<<storyText "PatronTwoChuck">>
 
-<span style="color: #62632c">Посетитель:</span> — Бомжа? Спроси у Кристи, она его кормит.
-
-<span style="color: #8e4234">Майкл:</span> — Кристи — это…
-
-<span style="color: #62632c">Посетитель:</span> — Официантка. Теперь давай, шуруй и не мешай мне.
-
-[[Продолжить->PatronTwoTalk]]
+<<storyLink "PatronTwoChuck_PatronTwoTalk" "PatronTwoTalk" "next">>
 
 :: PatronTwoMood
 <<set $tiredMoodAsked = true>>
-<span style="color: #8e4234">Майкл:</span> — А чё ты такой хмурый?
+<<storyText "PatronTwoMood">>
 
-//Он поднимает голову, и я вижу его лицо: тяжёлый взгляд, синяки под глазами и уголки рта, опущенные словно под тяжестью накопившейся усталости.//
-
-<span style="color: #62632c">Посетитель:</span> — Парень, ты пахал три ночи подряд по двенадцать часов? Нет? Ну и чё ты до меня докапываешься?
-
-[[Продолжить->PatronTwoTalk]]
+<<storyLink "PatronTwoMood_PatronTwoTalk" "PatronTwoTalk" "next">>
 
 :: Mechanic
 <<if $item === "wallet" && $bikeBroken && $wallet && ! $paid>><<goto "MechanicPay">><</if>>
-<<if ! ($item === "") && ! ($item === "wallet")>>Не думаю, что это здесь пригодится.<</if>>
-<<if $item === "wallet" && ! $bikeBroken>>Сейчас платить за ремонт рано.<</if>>
-<<if $item !== "">>[[Вернуться->Cafe]]<</if>>
+<<if ! ($item === "") && ! ($item === "wallet")>><<storyText "Mechanic_1">><</if>>
+<<if $item === "wallet" && ! $bikeBroken>><<storyText "Mechanic_2">><</if>>
+<<if $item !== "">><<storyLink "Mechanic_Cafe" "Cafe" "choice">><</if>>
 
 :: MechanicTalk
-<<if $mechanicGreeted>><span style="color: #3d4f70">Игорь:</span> — Ну что, парень, чего ещё?
+<<if $mechanicGreeted>><<storyText "MechanicTalk_1">>
 
 <<include "MechanicTopics">><</if>>
-<<if ! $mechanicGreeted>><span style="color: #8e4234">Майкл:</span> — Здравствуйте.
+<<if ! $mechanicGreeted>><<storyText "MechanicTalk_2">>
 
-<span style="color: #3d4f70">Посетитель:</span> — Добрый день, молодой человек.
-
-<span style="color: #8e4234">Майкл:</span> — Майкл. А вас как зовут?
-
-<span style="color: #3d4f70">Посетитель:</span> — Игорь.
-
-[[Продолжить->MechanicMeetEnd]]<</if>>
+<<storyLink "MechanicTalk_MechanicMeetEnd" "MechanicMeetEnd" "next">><</if>>
 
 :: MechanicMeetEnd
-<span style="color: #8e4234">Майкл:</span> — Игорь?
-
-<span style="color: #3d4f70">Игорь:</span> — Да. Что-то не так?
-
-//Странно. У него довольно сильный русский акцент.//
+<<storyText "MechanicMeetEnd">>
 <<set $mechanicGreeted = true>>
 
-[[Продолжить->MechanicTopics]]
+<<storyLink "MechanicMeetEnd_MechanicTopics" "MechanicTopics" "next">>
 
 :: MechanicTopics
-[[А откуда здесь русский?->MechanicOrigin]]
-<<if $mechanicProfessionKnown>>[[Проблемы с мотоциклом->MechanicBike]]<</if>>
-[[Знаете Чака?->MechanicChuck]]
-<<if $bikeBroken && ! $fixed>>[[Мотоцикл не заводится->MechanicBroken]]<</if>>
-[[Уйти->Cafe]]
+<<storyLink "MechanicTopics_MechanicOrigin" "MechanicOrigin" "choice">>
+<<if $mechanicProfessionKnown>><<storyLink "MechanicTopics_MechanicBike" "MechanicBike" "choice">><</if>>
+<<storyLink "MechanicTopics_MechanicChuck" "MechanicChuck" "choice">>
+<<if $bikeBroken && ! $fixed>><<storyLink "MechanicTopics_MechanicBroken" "MechanicBroken" "choice">><</if>>
+<<storyLink "MechanicTopics_Cafe" "Cafe" "leave">>
 
 :: MechanicOrigin
-<span style="color: #8e4234">Майкл:</span> — А откуда здесь вообще русский?
+<<storyText "MechanicOrigin">>
 
-<span style="color: #3d4f70">Игорь:</span> — Иммигрировал. В Союзе инженером работал. Здесь занимаюсь чем приходится.
-
-<span style="color: #8e4234">Майкл:</span> — И чем именно?
-
-[[Продолжить->MechanicOriginEnd]]
+<<storyLink "MechanicOrigin_MechanicOriginEnd" "MechanicOriginEnd" "next">>
 
 :: MechanicOriginEnd
-<span style="color: #3d4f70">Игорь:</span> — Машины чиню. Своя небольшая мастерская здесь есть.
-
-<span style="color: #8e4234">Майкл:</span> — Вот это мне повезло.
+<<storyText "MechanicOriginEnd">>
 <<set $mechanicProfessionKnown = true>>
 
-[[Продолжить->MechanicTopics]]
+<<storyLink "MechanicOriginEnd_MechanicTopics" "MechanicTopics" "next">>
 
 :: MechanicBike
-<span style="color: #8e4234">Майкл:</span> — У меня, кстати, с байком что-то не так. Дымит, трясётся, звуки какие-то странные издаёт.
+<<storyText "MechanicBike">>
 
-<span style="color: #3d4f70">Игорь:</span> — Давно началось?
-
-<span style="color: #8e4234">Майкл:</span> — Сегодня, пока сюда ехал.
-
-<span style="color: #3d4f70">Игорь:</span> — Ну, ты заезжай ко мне в мастерскую после обеда. Посмотрим, что у тебя там.
-
-<span style="color: #8e4234">Майкл:</span> — Спасибо. Загляну, как только закончу здесь свои дела.
-
-[[Продолжить->MechanicTopics]]
+<<storyLink "MechanicBike_MechanicTopics" "MechanicTopics" "next">>
 
 :: MechanicChuck
-<span style="color: #8e4234">Майкл:</span> — Вы случайно не знаете Чака Никклза?
+<<storyText "MechanicChuck">>
 
-<span style="color: #3d4f70">Игорь:</span> — Нет, не знаю.
-
-<span style="color: #8e4234">Майкл:</span> — Странно. Тут вроде все друг друга знают.
-
-<span style="color: #3d4f70">Игорь:</span> — Я здесь всего два года живу. Не со всеми ещё знаком.
-
-<span style="color: #8e4234">Майкл:</span> — Понятно. Ладно, спасибо.
-
-[[Продолжить->MechanicTopics]]
+<<storyLink "MechanicChuck_MechanicTopics" "MechanicTopics" "next">>
 
 :: MechanicBroken
-<<if ! $paid>><span style="color: #8e4234">Майкл:</span> — Игорь, тут такое дело… Байк больше не заводится.
+<<if ! $paid>><<storyText "MechanicBroken_1">><</if>>
+<<if $paid>><<storyText "MechanicBroken_2">><</if>>
 
-<span style="color: #3d4f70">Игорь:</span> — Ну вот. А я говорил, что посмотреть надо.
-
-<span style="color: #8e4234">Майкл:</span> — Может, выйдете на минутку?
-
-<span style="color: #3d4f70">Игорь:</span> — Молодой человек, у меня обед. Единственное время за день, когда могу спокойно посидеть. И бесплатно я всё равно не работаю.
-
-<span style="color: #8e4234">Майкл:</span> — М-да…<</if>>
-<<if $paid>><span style="color: #8e4234">Майкл:</span> — Так что мне делать с байком?
-
-<span style="color: #3d4f70">Игорь:</span> — Возвращайся к мотоциклу и попробуй разобраться с инструментами. Если повезёт, ещё сегодня отсюда уедешь.<</if>>
-
-[[Продолжить->MechanicTopics]]
+<<storyLink "MechanicBroken_MechanicTopics" "MechanicTopics" "next">>
 
 :: MechanicPay
 <<set $wallet = false>><<set $tool = true>><<set $paid = true>><<set $item = "">>
-<span style="color: #8e4234">Майкл:</span> — Может, это вас переубедит?
+<<storyText "MechanicPay">>
 
-<span style="color: #3d4f70">Игорь:</span> — Хм… Ладно. Только обедать я ещё не закончил.
-
-<span style="color: #8e4234">Майкл:</span> — И что мне делать?
-
-[[Продолжить->MechanicPayEnd]]
+<<storyLink "MechanicPay_MechanicPayEnd" "MechanicPayEnd" "next">>
 
 :: MechanicPayEnd
-<span style="color: #3d4f70">Игорь:</span> — Вот, держи инструменты. Объясню тебе, что делать. Руки есть?
+<<storyText "MechanicPayEnd">>
 
-<span style="color: #8e4234">Майкл:</span> — Вроде бы.
-
-<span style="color: #3d4f70">Игорь:</span> — Ну вот. Значит, справишься.
-
-//Получен инструмент.//
-
-[[Продолжить->MechanicTopics]]
+<<storyLink "MechanicPayEnd_MechanicTopics" "MechanicTopics" "next">>
 
 :: TrashPile
-<<if $item === "" && $binSeen>>Ну ладно, всё-таки не во всякий мусор же я буду лезть.<</if>>
-<<if $item === "" && ! $binSeen>>Ага, ещё чего.<</if>>
-<<if $item !== "">>И зачем мне это делать?<</if>>
+<<if $item === "" && $binSeen>><<storyText "TrashPile_1">><</if>>
+<<if $item === "" && ! $binSeen>><<storyText "TrashPile_2">><</if>>
+<<if $item !== "">><<storyText "TrashPile_3">><</if>>
 
-[[Вернуться во двор->Backyard]]
+<<storyLink "TrashPile_Backyard" "Backyard" "choice">>
 
 :: Container
-<<if $item === "" && $chuckOut>>Крышка контейнера открыта. Чак теперь рядом, а не внутри.<</if>>
-<<if $item === "porridge" && $porridge && ! $chuckOut>><span style="color: #8e4234">Майкл:</span> — Ча-а-ак! Обед принесли!
-
-В контейнере послышалось какое-то копошение.
-
-Крышка медленно приподнялась, и оттуда вылез потрёпанный мужчина. Он схватил миску и принялся жадно есть.
-
-<span style="color: #8e4234">Майкл:</span> — Ну, хотя бы выманить его получилось.
+<<if $item === "" && $chuckOut>><<storyText "Container_1">><</if>>
+<<if $item === "porridge" && $porridge && ! $chuckOut>><<storyText "Container_2">>
 <<set $porridge = false>><<set $chuckOut = true>><<set $item = "">><</if>>
-<<if $item === "porridge" && $chuckOut>>Чак уже вышел из контейнера.<</if>>
-<<if ! ($item === "") && ! ($item === "porridge")>>Вряд ли из этого что-нибудь получится.<</if>>
-<<if $item === "" && ! $chuckOut && $chuckInfo && $porridge>>Ча-а-ак, выходи! А, точно, сначала нужно поставить кашу.<</if>>
-<<if $item === "" && ! $chuckOut && ! ($chuckInfo && $porridge) && $binSeen>>Ну, наверное, тут тоже будет что-то важное. Однако лезть туда мне что-то не хочется.<</if>>
-<<if $item === "" && ! $chuckOut && ! ($chuckInfo && $porridge) && ! $binSeen>>Лезть туда я точно не буду.<</if>>
-<<if $chuckOut>>[[Поговорить с Чаком->Chuck]]<</if>>
+<<if $item === "porridge" && $chuckOut>><<storyText "Container_3">><</if>>
+<<if ! ($item === "") && ! ($item === "porridge")>><<storyText "Container_4">><</if>>
+<<if $item === "" && ! $chuckOut && $chuckInfo && $porridge>><<storyText "Container_5">><</if>>
+<<if $item === "" && ! $chuckOut && ! ($chuckInfo && $porridge) && $binSeen>><<storyText "Container_6">><</if>>
+<<if $item === "" && ! $chuckOut && ! ($chuckInfo && $porridge) && ! $binSeen>><<storyText "Container_7">><</if>>
+<<if $chuckOut>><<storyLink "Container_Chuck" "Chuck" "choice">><</if>>
 
-[[Вернуться во двор->Backyard]]
+<<storyLink "Container_Backyard" "Backyard" "choice">>
 
 :: Chuck
-<<if ! $chuckMet && ! ($item === "")>>Сначала надо с ним поговорить.<</if>>
-<<if $chuckMet && $item === "" && ! $attemptOver>><<if $photoUsed || $steakUsed || $capUsed>>Кажется, это что-то ему напоминает. Нужно попробовать ещё.<<else>>Может, какая-нибудь вещь из прошлого поможет ему вправить башку.<</if>><</if>>
-<<if $attemptOver && $item === "">>Похоже, больше я ничего не добьюсь. Пора ехать дальше.<</if>>
+<<if ! $chuckMet && ! ($item === "")>><<storyText "Chuck_1">><</if>>
+<<if $chuckMet && $item === "" && ! $attemptOver>><<if $photoUsed || $steakUsed || $capUsed>><<storyText "Chuck_2">><<else>><<storyText "Chuck_3">><</if>><</if>>
+<<if $attemptOver && $item === "">><<storyText "Chuck_4">><</if>>
 <<if $chuckMet && $item === "photo" && $photo && ! $photoUsed>><<goto "MemoryPhoto">><</if>>
 <<if $chuckMet && $item === "steak" && $steak && ! $steakUsed>><<goto "MemorySteak">><</if>>
 <<if $chuckMet && $item === "cap" && $cap && ! $capUsed>><<goto "MemoryCap">><</if>>
-<<if $chuckMet && $item === "photo" && $photoUsed>>Он уже видел эту фотографию.<</if>>
-<<if $chuckMet && $item === "steak" && $steakUsed>>Стейк уже вызвал воспоминание.<</if>>
-<<if $chuckMet && $item === "cap" && $capUsed>>Кепка уже вызвала воспоминание.<</if>>
-<<if $chuckMet && ! ($item === "") && ! ($item === "photo") && ! ($item === "steak") && ! ($item === "cap")>>Нет, это явно не то.<</if>>
+<<if $chuckMet && $item === "photo" && $photoUsed>><<storyText "Chuck_5">><</if>>
+<<if $chuckMet && $item === "steak" && $steakUsed>><<storyText "Chuck_6">><</if>>
+<<if $chuckMet && $item === "cap" && $capUsed>><<storyText "Chuck_7">><</if>>
+<<if $chuckMet && ! ($item === "") && ! ($item === "photo") && ! ($item === "steak") && ! ($item === "cap")>><<storyText "Chuck_8">><</if>>
 
-[[Вернуться во двор->Backyard]]
+<<storyLink "Chuck_Backyard" "Backyard" "choice">>
 
 :: ChuckFirst
-<span style="color: #8e4234">Майкл:</span> — Чак Никклз?
+<<storyText "ChuckFirst">>
 
-<span style="color: #6d3e59">Чак:</span> — А?! Чего?! Кто?!
-
-<span style="color: #8e4234">Майкл:</span> — Меня зовут Майкл. Я хотел поговорить с вами о Харви Уэсте.
-
-<span style="color: #6d3e59">Чак:</span> — Чего тебе надо?! Ничего у меня нет! Всё сгорело!
-
-<span style="color: #8e4234">Майкл:</span> — Да не нужны мне ваши вещи. Я просто…
-
-[[Продолжить->ChuckFirstMore]]
+<<storyLink "ChuckFirst_ChuckFirstMore" "ChuckFirstMore" "next">>
 
 :: ChuckFirstMore
-Чак внезапно замолкает. Его взгляд останавливается на моей куртке.
+<<storyText "ChuckFirstMore_1">>
 
-<span style="color: #6d3e59">Чак:</span> — Уэст?..
-
-<span style="color: #8e4234">Майкл:</span> — Нет, Пилигрим. Майкл Пилигрим. Я его сын.
-
-<span style="color: #6d3e59">Чак:</span> — Кто?! Чего тебе надо?! Уходи!
-
-//Куртка батька явно ему что-то напомнила. Значит, не всё ещё потеряно. Может, какая-нибудь вещь из прошлого поможет ему вправить башку.//
-
-<<if $wallSeen>>//Точно! Та фотография в кафе. Нужно попробовать ему её показать.//<<else>>//Раз это было любимое кафе батька, может, там осталась какая-нибудь фотография на память.//<</if>>
-<<if $noteRead>>//Надо перечитать записку на карте. Может, я что-то упустил.//<<else>>//Надо ещё прочитать записку на карте. Может, батёк там что-нибудь полезное написал.//<</if>>
+<<if $wallSeen>><<storyText "ChuckFirstMore_2">><<else>><<storyText "ChuckFirstMore_3">><</if>>
+<<if $noteRead>><<storyText "ChuckFirstMore_4">><<else>><<storyText "ChuckFirstMore_5">><</if>>
 <<set $chuckMet = true>>
 
-[[Вернуться во двор->Backyard]]
+<<storyLink "ChuckFirstMore_Backyard" "Backyard" "choice">>
 
 :: MemoryPhoto
 <<set $photoUsed = true>><<set $item = "">>
-<span style="color: #8e4234">Майкл:</span> — Чак, посмотрите сюда. Узнаёте кого-нибудь?
+<<storyText "MemoryPhoto">>
 
-Чак берёт фотографию и некоторое время молча разглядывает её.
-
-<span style="color: #6d3e59">Чак:</span> — Знакомые… Знакомые лица…
-
-[[Продолжить->MemoryPhotoEnd]]
+<<storyLink "MemoryPhoto_MemoryPhotoEnd" "MemoryPhotoEnd" "next">>
 
 :: MemoryPhotoEnd
-<span style="color: #8e4234">Майкл:</span> — Это вы. И Харви.
+<<storyText "MemoryPhotoEnd">>
 
-<span style="color: #6d3e59">Чак:</span> — Харви…
-
-Чак продолжает рассматривать фотографию.
-
-[[Продолжить->MemoryAfter]]
+<<storyLink "MemoryPhotoEnd_MemoryAfter" "MemoryAfter" "next">>
 
 :: MemorySteak
 <<set $steakUsed = true>><<set $item = "">>
-<span style="color: #8e4234">Майкл:</span> — Чак, я вам кое-что принёс. Стейк с клюквенным соусом.
+<<storyText "MemorySteak">>
 
-Чак принюхивается, а затем принимается есть.
-
-<span style="color: #6d3e59">Чак:</span> — Клюква… Фло… Вкусно…
-
-[[Продолжить->MemorySteakEnd]]
+<<storyLink "MemorySteak_MemorySteakEnd" "MemorySteakEnd" "next">>
 
 :: MemorySteakEnd
-<span style="color: #8e4234">Майкл:</span> — Вы ведь раньше здесь часто ели?
+<<storyText "MemorySteakEnd">>
 
-<span style="color: #6d3e59">Чак:</span> — Часто… Да…
-
-[[Продолжить->MemoryAfter]]
+<<storyLink "MemorySteakEnd_MemoryAfter" "MemoryAfter" "next">>
 
 :: MemoryCap
 <<set $capUsed = true>><<set $item = "">>
-<span style="color: #8e4234">Майкл:</span> — Чак, смотрите, что у меня есть.
+<<storyText "MemoryCap">>
 
-Чак забирает кепку и рассматривает эмблему.
-
-<span style="color: #6d3e59">Чак:</span> — Бобры… Солнечные бобры…
-
-[[Продолжить->MemoryCapEnd]]
+<<storyLink "MemoryCap_MemoryCapEnd" "MemoryCapEnd" "next">>
 
 :: MemoryCapEnd
-<span style="color: #8e4234">Майкл:</span> — Помните тот сезон, когда они выиграли?
+<<storyText "MemoryCapEnd">>
 
-<span style="color: #6d3e59">Чак:</span> — Выиграли… Эти засранцы выиграли!
-
-На его лице впервые появляется улыбка.
-
-[[Продолжить->MemoryAfter]]
+<<storyLink "MemoryCapEnd_MemoryAfter" "MemoryAfter" "next">>
 
 :: MemoryAfter
 <<if $photoUsed && $steakUsed && $capUsed>><<goto "Failure">><</if>>
-//Кажется, это что-то ему напоминает. Нужно попробовать ещё.//
+<<storyText "MemoryAfter">>
 
-[[Вернуться во двор->Backyard]]
+<<storyLink "MemoryAfter_Backyard" "Backyard" "choice">>
 
 :: Failure
 <<set $attemptOver = true>>
-<span style="color: #8e4234">Майкл:</span> — Чак, ну же. Харви Уэст. Вы ведь помните его?
+<<storyText "Failure">>
 
-<span style="color: #6d3e59">Чак:</span> — Харви… Мы… Вместе…
-
-<span style="color: #8e4234">Майкл:</span> — Да! Что вы помните?
-
-<span style="color: #6d3e59">Чак:</span> — Мы тогда… Мы…
-
-[[Продолжить->FailureEnd]]
+<<storyLink "Failure_FailureEnd" "FailureEnd" "next">>
 
 :: FailureEnd
-Чак внезапно замолкает. Улыбка исчезает с его лица.
+<<storyText "FailureEnd">>
 
-<span style="color: #6d3e59">Чак:</span> — А?! Чего тебе надо?! Уходи! Оставь меня!
-
-<span style="color: #8e4234">Майкл:</span> — Чак…
-
-<span style="color: #6d3e59">Чак:</span> — УХОДИ!
-
-//Чёрт. А ведь я уже начал надеяться, что получится. Ладно. Видимо, придётся уезжать ни с чем.//
-
-[[Вернуться к мотоциклу->Road]]
+<<storyLink "FailureEnd_Road" "Road" "choice">>
 
 :: InspectMap
 <<set $noteRead = true>>
-Карта моего отца с заметками о маршруте по западному побережью и отметками о его любимых местах.
-
-Про Санни-Бей он написал следующее:
-
-«Санни-Бей. Здесь живёт мой старый приятель Чак Никклз. Каждый сезон мы с ним гоняли на байках до границы округа, а потом ходили на матчи наших любимых неудачников — „Солнечных бобров“.
-
-Правда, однажды эти засранцы всё-таки выиграли. В тот день мы отправились к Фло отмечать победу. Лучший стейк с клюквенным соусом, который я когда-либо ел».
+<<storyText "InspectMap">>
 
 
 :: InspectCard
-Карточка с автографом бейсболиста Джона Доу. Её мне дал владелец мотеля со словами: «Может, пригодится». Не увлекаюсь бейсболом, но в целом вещица неплохая.
+<<storyText "InspectCard">>
 
 :: InspectWallet
-<<if ! $steak>>Кошелёк, который кто-то выбросил в мусорку. Внутри ещё есть деньги. Не знаю, кто настолько богат, чтобы выбрасывать их, но жаловаться не буду.<</if>>
-<<if $steak>>Денег стало меньше, но кое-что ещё осталось.<</if>>
+<<if ! $steak>><<storyText "InspectWallet_1">><</if>>
+<<if $steak>><<storyText "InspectWallet_2">><</if>>
 
 :: InspectPorridge
-Каша с потрохами, которую мне дала Кристин. Выглядит не особо аппетитно. Чаку, видимо, нравится.
+<<storyText "InspectPorridge">>
 
 :: InspectPhoto
-Старая фотография победителей конкурса по поеданию стейков. На ней батёк и его приятель Чак. Оба выглядят вполне довольными жизнью.
+<<storyText "InspectPhoto">>
 
 :: InspectSteak
-Стейк из кафе «У Фло». Пахнет действительно неплохо. Тут батёк не соврал.
+<<storyText "InspectSteak">>
 
 :: InspectCap
-Жёлтая кепка «Солнечных бобров», выпущенная в их победный сезон. Надеюсь, Чаку она что-нибудь напомнит.
+<<storyText "InspectCap">>
 
 :: InspectTool
-Набор инструментов, который мне одолжил механик. Надеюсь, моих познаний хватит, чтобы не доломать байк окончательно.
+<<storyText "InspectTool">>
 
 :: InspectClue
-Старая скомканная записка, которую Чак хранил все эти годы.
-
-На ней написано: «К рассвету».
+<<storyText "InspectClue">>
 
 :: Finale
 <div class="game-scene" data-scene="Finale"><div class="scene-overlay scene-message"></div></div>
 
 :: FinaleLines
-Я повернул ключ и нажал на кнопку стартера.
+<<storyText "FinaleLines">>
 
-Раздался знакомый рёв двигателя.
-
-<span style="color: #8e4234">Майкл:</span> — Наконец-то!
-
-Я уже собирался уезжать, как вдруг услышал чей-то голос.
-
-<span style="color: #6d3e59">Чак:</span> — Уэст?
-
-[[Продолжить->FinaleTalk]]
+<<storyLink "FinaleLines_FinaleTalk" "FinaleTalk" "next">>
 
 :: FinaleTalk
-Я обернулся. Передо мной стоял Чак.
+<<storyText "FinaleTalk">>
 
-<span style="color: #8e4234">Майкл:</span> — Нет, его сын.
-
-<span style="color: #6d3e59">Чак:</span> — Майки?
-
-<span style="color: #8e4234">Майкл:</span> — Ты всё-таки что-то вспомнил?
-
-<span style="color: #6d3e59">Чак:</span> — Этот рёв… Именно им он всегда меня будил, когда подъезжал к моему дому. Я садился на свой байк, и вместе мы катались до границы округа, а потом возвращались к кафе «У Фло»…
-
-[[Продолжить->FinaleLoss]]
+<<storyLink "FinaleTalk_FinaleLoss" "FinaleLoss" "next">>
 
 :: FinaleLoss
-<span style="color: #6d3e59">Чак:</span> — Господи, как же ты вырос. А где Харви? Он тоже приехал?
+<<storyText "FinaleLoss">>
 
-<span style="color: #8e4234">Майкл:</span> — Нет, Чак. Его больше нет.
-
-Чак некоторое время молчит.
-
-<span style="color: #6d3e59">Чак:</span> — Вот оно как… Чёрт…
-
-[[Продолжить->FinaleNote]]
+<<storyLink "FinaleLoss_FinaleNote" "FinaleNote" "next">>
 
 :: FinaleNote
-<span style="color: #6d3e59">Чак:</span> — Погоди. У меня ведь для тебя кое-что есть.
-
-Чак роется в карманах и достаёт старую скомканную записку.
-
-<span style="color: #6d3e59">Чак:</span> — Твой отец просил передать тебе это, если ты когда-нибудь приедешь.
-
-<span style="color: #8e4234">Майкл:</span> — Ты всё это время её хранил?
-
-<span style="color: #6d3e59">Чак:</span> — Видимо, да.
+<<storyText "FinaleNote_1">>
 <<set $clue = true>>
 
-//Получена скомканная записка.//
+<<storyText "FinaleNote_2">>
 
-[[Продолжить->FinaleRead]]
+<<storyLink "FinaleNote_FinaleRead" "FinaleRead" "next">>
 
 :: FinaleRead
-Я развернул записку. На ней было написано всего два слова:
+<<storyText "FinaleRead">>
 
-«К рассвету».
-
-[[Продолжить->FinaleGoodbye]]
+<<storyLink "FinaleRead_FinaleGoodbye" "FinaleGoodbye" "next">>
 
 :: FinaleGoodbye
-<span style="color: #8e4234">Майкл:</span> — Спасибо, Чак.
+<<storyText "FinaleGoodbye">>
 
-<span style="color: #6d3e59">Чак:</span> — Береги себя, Майки. И байк береги.
-
-<span style="color: #8e4234">Майкл:</span> — Постараюсь.
-
-[[Продолжить->Epilogue]]
+<<storyLink "FinaleGoodbye_Epilogue" "Epilogue" "next">>
 
 :: Epilogue
 <div class="game-scene" data-scene="Epilogue"><div class="scene-overlay scene-message"></div></div>
 
 :: EpilogueText
-Я вновь выехал на трассу, оставив Санни-Бей позади.
+<<storyText "EpilogueText">>
 
-Ещё одно место на карте. Ещё одна часть кодовой фразы. Ещё один человек, который, кажется, знал моего отца лучше, чем я сам.
-
-Что ж, батёк. Посмотрим, куда ты меня заведёшь дальше.
-
-[[Продолжить->EndScreen]]
+<<storyLink "EpilogueText_EndScreen" "EndScreen" "next">>
 
 :: EndScreen
 <div class="game-scene" data-scene="EndScreen"><div class="scene-overlay scene-ending">
-<h1>WESTCOAST GUIDE</h1>
+<h1><<storyText "EndingTitle">></h1>
 
-Путешествие продолжается…
+<<storyText "EndingJourney">>
 
-Спасибо за прохождение!
+<<storyText "EndingThanks">>
 
-[[Вернуться в главное меню->Start]]
+<<storyLink "EndScreen_Start" "Start" "choice">>
 </div><div class="scene-overlay scene-message"></div></div>

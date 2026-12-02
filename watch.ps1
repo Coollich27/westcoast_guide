@@ -1,6 +1,25 @@
-. (Join-Path $PSScriptRoot 'build.ps1')
+$buildScript = Join-Path $PSScriptRoot 'build.ps1'
+$watchPaths = @('src', 'narrative', 'build.ps1', 'tools/compile_narrative.py') |
+    ForEach-Object { Join-Path $PSScriptRoot $_ }
 
-& $tweego --watch --format=sugarcube-2 --output=$outputFile $sourceDir
-if ($LASTEXITCODE -ne 0) {
-    throw "Tweego watch failed with exit code $LASTEXITCODE"
+function Get-BuildSnapshot {
+    (Get-ChildItem -LiteralPath $watchPaths -File -Recurse |
+        Sort-Object FullName |
+        ForEach-Object { "$($_.FullName)|$($_.LastWriteTimeUtc.Ticks)|$($_.Length)" }) -join "`n"
+}
+
+$previous = $null
+Write-Host 'Watching src and narrative. Press Ctrl+C to stop.'
+while ($true) {
+    $current = Get-BuildSnapshot
+    if ($current -ne $previous) {
+        $previous = $current
+        try {
+            & $buildScript
+            Write-Host 'game.html built.'
+        } catch {
+            Write-Warning $_.Exception.Message
+        }
+    }
+    Start-Sleep -Milliseconds 400
 }
