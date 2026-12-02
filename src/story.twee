@@ -414,7 +414,7 @@ body {
 [[Что это за место?->KristinPlace]]
 [[Не знаете Чака Никклза?->KristinChuck]]
 <<if $wallSeen>>[[Что за фотографии на стене?->KristinPhotos]]<</if>>
-<<if $noteRead && $chuckMet && ! $steak>>[[Заказать стейк с клюквенным соусом->OrderSteak]]<</if>>
+<<if $noteRead && ! $steak>>[[Заказать стейк с клюквенным соусом->OrderSteak]]<</if>>
 <<if $cafeAsked>>[[Расскажите о своей матери.->KristinOwner]]<</if>>
 <<if $cafeAsked && ! $kristinKnown>>[[А вас как зовут?->KristinSelf]]<</if>>
 <<if $kristinKnown>>[[Что такая дама с необычными волосами тут забыла?->KristinDream]]<</if>>
@@ -566,7 +566,7 @@ body {
 
 :: PatronOne
 <<if $item === "card" && $card && ! $cap && $chuckMet && $capOriginKnown>><<goto "PatronOneTrade">><</if>>
-<<if $item === "card" && $card && ! ($chuckMet && $capOriginKnown)>>Нет, это явно не то.<</if>>
+<<if $item === "card" && ! ($card && ! $cap && $chuckMet && $capOriginKnown)>>Нет, это явно не то.<</if>>
 <<if ! ($item === "") && ! ($item === "card")>>Не думаю, что это здесь пригодится.<</if>>
 <<if $item === "">>Мужчина средних лет в жёлтой бейсбольной кепке. Судя по его довольному лицу, жизнь у него сегодня явно лучше моей.
 
@@ -602,6 +602,7 @@ body {
 [[Вы местный?->PatronOneLocal]]
 [[Знаете Чака?->PatronOneChuck]]
 [[Что за кепка?->CapTalk]]
+<<if $chuckMet && $capOriginKnown && $card && ! $cap>>[[Слушайте, а как насчёт обмена?->PatronOneTrade]]<</if>>
 [[Уйти->CafeTalk]]
 
 :: PatronOneLocal
