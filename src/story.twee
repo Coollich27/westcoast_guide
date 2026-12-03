@@ -438,7 +438,7 @@ body.scene-mode .passage {
 .scene-decoration { position: absolute; pointer-events: none; }
 .has-conversation .scene-world { filter: blur(5px); }
 .has-conversation .scene-object.is-npc, .scene-object[hidden] { display: none; }
-.scene-intro, .scene-ending {
+.scene-ending {
   position: absolute;
   inset: 0;
   display: grid;
@@ -448,9 +448,7 @@ body.scene-mode .passage {
   color: #fff8ec;
   font: 32px/1.6 Georgia, serif;
 }
-.game-scene[data-scene="Start"], .game-scene[data-scene="EndScreen"] { background: #000; }
-.scene-intro > p, .scene-intro > .intro-action { visibility: hidden; opacity: 0; }
-.scene-intro > .is-intro-visible { visibility: visible; opacity: 1; }
+.game-scene[data-scene="EndScreen"] { background: #000; }
 #story ::highlight(westcoast-unprinted) { color: transparent; text-shadow: none; }
 .scene-history {
   position: absolute; z-index: 40; inset: 12% 18%; overflow: auto; overscroll-behavior: contain;
@@ -500,18 +498,6 @@ Macro.add('storyText', {
       marker.dataset.storyTerminal = block.terminal;
       marker.hidden = true;
       this.output.append(marker);
-    }
-  }
-});
-
-Macro.add('storyIntroduction', {
-  handler() {
-    for (const block of window.WestcoastNarrative.introduction) {
-      for (const step of storySteps(block)) {
-        const paragraph = document.createElement('p');
-        writeStoryText(paragraph, step);
-        this.output.append(paragraph);
-      }
     }
   }
 });
@@ -596,10 +582,18 @@ window.WestcoastScenes = {
     ]
   },
   MainMenu: {},
-  Start: {},
-  Prologue: { background: 'assets/story/prologue-road.svg', entry: 'PrologueText', nextScene: 'PrologueSearch' },
-  PrologueSearch: { background: 'assets/story/prologue-house.svg', entry: 'PrologueSearchText', nextScene: 'PrologueRide' },
-  PrologueRide: { background: 'assets/story/prologue-ride.svg', entry: 'PrologueRideText', nextScene: 'Road' },
+  Start: {
+    background: 'assets/start/background.png',
+    objects: [{
+      id: 'start-motorcycle',
+      name: 'Отправиться в путь',
+      image: 'assets/start/motorcycle.png',
+      x: 1200, y: 549, width: 540,
+      get height() { return this.width * 1086 / 1448; },
+      hitPolygon: [[.08,.75],[.14,.55],[.23,.48],[.2,.34],[.24,.24],[.29,.19],[.24,.07],[.32,.06],[.35,.17],[.44,.22],[.52,.1],[.62,.1],[.62,.19],[.56,.23],[.63,.37],[.8,.34],[.88,.29],[.94,.37],[.93,.7],[.86,.89],[.72,.92],[.63,.94],[.36,.9],[.28,.97],[.16,.98],[.09,.91]],
+      action: { type: 'travel', passage: 'Road' }
+    }]
+  },
   Finale: { background: 'assets/road/background.svg', entry: 'FinaleLines', nextScene: 'Epilogue' },
   Epilogue: { background: 'assets/story/epilogue.svg', entry: 'EpilogueText', nextScene: 'EndScreen' },
   EndScreen: {}
@@ -811,17 +805,12 @@ function scenePassage(name) {
     helpPanel.append(helpTitle, helpList, helpClose);
     help.append(helpPanel);
     stage.append(inventory, help, cursor);
-    const introContainer = root.querySelector('.scene-intro');
-    const intro = introContainer ? window.WestcoastTextEffects.introduction(introContainer) : null;
-    const menus = window.WestcoastMenus.mount(root, stage, paused => intro?.setPaused(paused));
+    const menus = window.WestcoastMenus.mount(root, stage);
     const printer = window.WestcoastTextEffects.typewriter(
       () => menus.blocksGameplay() || !history.hidden,
       () => setup.textSpeed.get()
     );
-    $(document).one(':passageinit', () => {
-      printer.finish();
-      intro?.dispose();
-    });
+    $(document).one(':passageinit', () => printer.finish());
     message.hidden = true;
     let sequence = null, index = 0, hovered = null;
     let conversation = null, review = null;
@@ -1137,11 +1126,6 @@ function scenePassage(name) {
         }
         return;
       }
-      if (intro && ev.code === 'Space') {
-        ev.preventDefault();
-        if (!ev.repeat) intro.advance();
-        return;
-      }
       if ((sequence || !choices.hidden || conversation) && ev.code === 'Space' && (history.hidden || ev.target !== historyClose)) {
         ev.preventDefault();
         if (!ev.repeat) forward();
@@ -1222,7 +1206,6 @@ function scenePassage(name) {
     });
     stage.addEventListener('click', ev => {
       if (menus.blocksGameplay() || ev.target.closest('.menu-overlay')) return;
-      if (intro) { intro.advance(); return; }
       if (ev.target.closest('.scene-overlay, .scene-history, .inventory-overlay')) return;
       if (busy()) { forward(); return; }
       const hit = pick(ev);
@@ -1247,39 +1230,8 @@ function scenePassage(name) {
 <<set $place = "Road">><<set $item = "">><<set $map = true>><<set $card = true>><<set $wallet = false>><<set $porridge = false>><<set $photo = false>><<set $steak = false>><<set $cap = false>><<set $tool = false>><<set $clue = false>><<set $noteRead = false>><<set $wallSeen = false>><<set $cafeAsked = false>><<set $chuckOut = false>><<set $chuckMet = false>><<set $photoUsed = false>><<set $steakUsed = false>><<set $capUsed = false>><<set $attemptOver = false>><<set $bikeBroken = false>><<set $paid = false>><<set $fixed = false>><<set $roadSeen = false>><<set $bikeSeen = false>><<set $binSeen = false>><<set $chuckInfo = false>><<set $yardBeforeInfoSeen = false>><<set $yardAfterInfoSeen = false>><<set $kristinKnown = false>><<set $kristinGreeted = false>><<set $patronOneGreeted = false>><<set $capOriginKnown = false>><<set $mechanicGreeted = false>><<set $mechanicProfessionKnown = false>><<set $tiredGreeted = false>><<set $tiredChuckAsked = false>><<set $tiredMoodAsked = false>>
 <<set $cafeSeen = false>><<set $backyardSeen = false>><<set $backyardUnlocked = false>>
 <div class="game-scene" data-scene="Start">
-<div class="scene-overlay scene-intro">
-<<nobr>>
-<<storyIntroduction>>
-
-<div class="intro-action"><<storyLink "Start_Prologue" "Prologue" "choice">></div>
-<</nobr>>
-</div>
 <div class="scene-overlay scene-message"></div>
 </div>
-
-:: Prologue
-<div class="game-scene" data-scene="Prologue"><div class="scene-overlay scene-message"></div></div>
-
-:: PrologueText
-<<storyText "PrologueText">>
-
-<<storyLink "PrologueText_PrologueSearch" "PrologueSearch" "next">>
-
-:: PrologueSearch
-<div class="game-scene" data-scene="PrologueSearch"><div class="scene-overlay scene-message"></div></div>
-
-:: PrologueSearchText
-<<storyText "PrologueSearchText">>
-
-<<storyLink "PrologueSearchText_PrologueRide" "PrologueRide" "next">>
-
-:: PrologueRide
-<div class="game-scene" data-scene="PrologueRide"><div class="scene-overlay scene-message"></div></div>
-
-:: PrologueRideText
-<<storyText "PrologueRideText">>
-
-<<storyLink "PrologueRideText_Road" "Road" "next">>
 
 :: Road
 <<set $place = "Road">>

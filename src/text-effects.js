@@ -99,56 +99,5 @@
     return { start, finish };
   }
 
-  function introduction(container) {
-    const action = container.querySelector('.intro-action');
-    const parts = [...container.children].filter(element => element.matches('p, .intro-action'));
-    let index = 0, animation = null, ready = false;
-    action.inert = true;
-
-    function finish() {
-      if (!animation) return;
-      const current = animation;
-      animation = null;
-      current.cancel();
-      if (parts[index - 1] === action) {
-        action.inert = false;
-        ready = true;
-      }
-    }
-
-    function revealNext() {
-      const part = parts[index++];
-      part.classList.add('is-intro-visible');
-      const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1500;
-      animation = part.animate([{ opacity: 0 }, { opacity: 1 }], { duration });
-      animation.onfinish = finish;
-    }
-
-    action.addEventListener('click', event => {
-      if (!ready) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
-    }, true);
-    revealNext();
-
-    return {
-      advance() {
-        if (ready) return;
-        if (animation) finish();
-        else revealNext();
-      },
-      setPaused(paused) {
-        if (animation) {
-          if (paused) animation.pause();
-          else animation.play();
-        }
-      },
-      dispose() {
-        animation?.cancel();
-      }
-    };
-  }
-
-  window.WestcoastTextEffects = { typewriter, introduction };
+  window.WestcoastTextEffects = { typewriter };
 })();

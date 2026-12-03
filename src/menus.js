@@ -73,7 +73,7 @@
   }
 
   window.WestcoastMenus = {
-    mount(root, stage, onPauseChange) {
+    mount(root, stage) {
       const isTitle = root.dataset.scene === 'MainMenu';
       const surface = element('div', 'menu-surface');
       surface.append(...stage.children);
@@ -96,7 +96,6 @@
         overlay.hidden = true;
         surface.inert = false;
         root.classList.remove('menu-is-open');
-        onPauseChange?.(false);
         if (returnFocus?.isConnected && returnFocus !== document.body) returnFocus.focus({ preventScroll: true });
         returnFocus = null;
       }
@@ -107,7 +106,6 @@
         overlay.hidden = false;
         surface.inert = true;
         root.classList.add('menu-is-open');
-        onPauseChange?.(true);
         dialog.replaceChildren();
 
         if (view === 'pause') {

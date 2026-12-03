@@ -109,29 +109,10 @@
   background: #553b2dd9;
 }
 
-#story .scene-intro .intro-action a {
-  margin: 0;
-  padding: .12em 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  box-shadow: none;
-  color: #fff3e1 !important;
-  text-shadow: 0 2px 6px #231913;
-  transition: color .2s ease, text-shadow .2s ease;
-}
-
 #story .title-menu .menu-button:hover,
-#story .title-menu .menu-button:focus-visible,
-#story .scene-intro .intro-action a:hover,
-#story .scene-intro .intro-action a:focus-visible {
+#story .title-menu .menu-button:focus-visible {
   color: #fff2bd;
   text-shadow: 0 0 8px #f7d58d, 0 0 22px #dca855;
-}
-
-#story .scene-intro .intro-action a:hover,
-#story .scene-intro .intro-action a:focus-visible {
-  color: #fff2bd !important;
 }
 
 .menu-overlay {
