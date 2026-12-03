@@ -435,6 +435,7 @@ body.scene-mode .passage {
 .scene-portraits img:last-child { right: 36px; }
 .scene-portraits img.is-speaking { filter: none; }
 .scene-world { position: absolute; inset: 0; background-size: 100% 100%; }
+.scene-decoration { position: absolute; pointer-events: none; }
 .has-conversation .scene-world { filter: blur(5px); }
 .has-conversation .scene-object.is-npc, .scene-object[hidden] { display: none; }
 .scene-intro, .scene-ending {
@@ -567,11 +568,13 @@ window.WestcoastScenes = {
   Cafe: {
     background: 'assets/cafe/background.svg',
     inspectionExits: ['Cafe', 'CafeLook', 'CafeTalk'],
+    decorations: [
+      { image: 'assets/cafe/table.svg', x: 720, y: 650, width: 400, height: 180 }
+    ],
     objects: [
       cafeObject('interior', () => label("CafeObject_interior_1"), 'inspect', 'CafeInterior', 85, 180, 236, 195, 'decor'),
       cafeObject('wall', () => label("CafeObject_wall_1"), 'inspect', 'CafeWallIntro', 387, 155, 385, 205, 'photos'),
       cafeObject('menu', () => label("CafeObject_menu_1"), 'inspect', 'CafeMenuSign', 1125, 135, 340, 170, 'menu'),
-      cafeObject('people', () => label("CafeObject_people_1"), 'inspect', 'CafePeople', 720, 650, 400, 180, 'table'),
       cafeObject('backyard', () => label("RoadObject_backyard_1"), 'travel', 'Backyard', 820, 240, 216, 386, 'backyard-door'),
       cafeObject('exit', () => label("CafeObject_exit_1"), 'travel', 'Road', 1605, 315, 238, 480, 'door'),
       cafeObject('bobby', v => v.patronOneGreeted ? label("CafeObject_bobby_1") : label("CafeObject_bobby_2"), 'npc', 'PatronOneTalk', 335, 495, 200, 300, 'bobby', v => !v.cap, 'PatronOne'),
@@ -676,6 +679,14 @@ function scenePassage(name) {
     world.className = 'scene-world';
     if (scene.background) world.style.backgroundImage = `url("${scene.background}")`;
     stage.append(world);
+    for (const art of scene.decorations || []) {
+      const decoration = document.createElement('img');
+      decoration.className = 'scene-decoration';
+      decoration.src = art.image;
+      decoration.alt = '';
+      decoration.style.cssText = `left:${art.x}px;top:${art.y}px;width:${art.width}px;height:${art.height}px`;
+      world.append(decoration);
+    }
     stage.append(...root.querySelectorAll(':scope > .scene-overlay'));
     const tooltip = document.createElement('div');
     tooltip.className = 'scene-tooltip';
@@ -1338,7 +1349,6 @@ function scenePassage(name) {
 :: CafeLook
 <<storyLink "CafeLook_CafeInterior" "CafeInterior" "choice">>
 <<storyLink "CafeLook_CafeWallIntro" "CafeWallIntro" "choice">>
-<<storyLink "CafeLook_CafePeople" "CafePeople" "choice">>
 <<storyLink "CafeLook_CafeMenuSign" "CafeMenuSign" "choice">>
 <<storyLink "CafeLook_Cafe" "Cafe" "choice">>
 
@@ -1372,11 +1382,6 @@ function scenePassage(name) {
 <<storyText "TakePhoto">>
 
 <<storyLink "TakePhoto_CafeLook" "CafeLook" "choice">>
-
-:: CafePeople
-<<storyText "CafePeople">>
-
-<<storyLink "CafePeople_CafeLook" "CafeLook" "choice">>
 
 :: CafeMenuSign
 <<storyText "CafeMenuSign">>

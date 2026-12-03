@@ -38,12 +38,6 @@
 
 Фотка уже у меня.
 
-## CafePeople
-
-Люди как люди. Похожи на синих воротничков. Официантка, правда, выглядит не к месту со своими ярко-красными крашеными волосами.
-
-@end
-
 ## CafeMenuSign
 
 Обычное меню. Обычные вафли и обычная яичница с беконом. Ничего примечательного. Хотя тут готовят стейки. Не уверен, что я видел их в других придорожных кафе. Можно даже соус выбрать.
@@ -57,7 +51,6 @@
 @option CafeTitle: Кафе «У Фло»
 @option CafeLook_CafeInterior: Осмотреть кафе
 @option CafeLook_CafeWallIntro: Осмотреть стену с фотографиями
-@option CafeLook_CafePeople: Осмотреть людей
 @option CafeLook_CafeMenuSign: Осмотреть вывеску с меню
 @option CafeLook_Cafe: Вернуться
 @option CafeInterior_CafeLook: Вернуться
@@ -67,7 +60,6 @@
 @option CafeWallMiddle_CafeLook: Вернуться
 @option CafeWall_TakePhoto: Снять фотографию
 @option CafeWall_CafeLook: Вернуться
-@option CafePeople_CafeLook: Вернуться
 @option CafeMenuSign_CafeLook: Вернуться
 @option CafeTalk_Kristin: Поговорить с официанткой
 @option CafeTalk_Kristin_alternate: Поговорить с Кристин
@@ -80,7 +72,6 @@
 @option CafeObject_interior_1: Осмотреть кафе
 @option CafeObject_wall_1: Осмотреть стену с фотографиями
 @option CafeObject_menu_1: Осмотреть вывеску с меню
-@option CafeObject_people_1: Осмотреть людей
 @option CafeObject_exit_1: Вернуться на улицу
 @option CafeObject_bobby_1: Поговорить с Бобби
 @option CafeObject_bobby_2: Поговорить с человеком в жёлтой кепке
