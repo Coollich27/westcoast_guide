@@ -13,7 +13,9 @@ if (-not (Test-Path -LiteralPath $tweego -PathType Leaf)) {
 
 $buildId = [Guid]::NewGuid().ToString('N')
 $dataFile = Join-Path ([IO.Path]::GetTempPath()) "westcoast-narrative-$buildId.js"
+$menuFile = Join-Path ([IO.Path]::GetTempPath()) "westcoast-menu-$buildId.js"
 $candidate = Join-Path $projectDir ".game-$buildId.html"
+$menuBackground = Join-Path $projectDir 'assets/menu/background.png'
 
 try {
     & python -X utf8 $compiler $narrativeDir $sourceDir $dataFile
@@ -21,7 +23,15 @@ try {
         throw "Narrative validation failed with exit code $LASTEXITCODE"
     }
 
-    & $tweego --format=sugarcube-2 --output=$candidate $sourceDir $dataFile
+    if ([IO.File]::Exists($menuBackground)) {
+        $image = [Convert]::ToBase64String([IO.File]::ReadAllBytes($menuBackground))
+        [IO.File]::WriteAllText($menuFile, "window.WestcoastMenuBackground = 'data:image/png;base64,$image';")
+    } else {
+        Write-Warning 'assets/menu/background.png is missing. The title menu will use its CSS fallback.'
+        [IO.File]::WriteAllText($menuFile, 'window.WestcoastMenuBackground = null;')
+    }
+
+    & $tweego --format=sugarcube-2 --output=$candidate $sourceDir $dataFile $menuFile
     if ($LASTEXITCODE -ne 0) {
         throw "Tweego compilation failed with exit code $LASTEXITCODE"
     }
@@ -41,5 +51,6 @@ try {
     }
 } finally {
     [IO.File]::Delete($dataFile)
+    [IO.File]::Delete($menuFile)
     [IO.File]::Delete($candidate)
 }

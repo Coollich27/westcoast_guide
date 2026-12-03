@@ -6,7 +6,7 @@ Westcoast Guide
   "ifid": "9F3B1A7E-6D24-4C80-A2F5-8B17E4D903C6",
   "format": "SugarCube",
   "format-version": "2.37.3",
-  "start": "Start"
+  "start": "MainMenu"
 }
 
 :: StoryStylesheet [stylesheet]
@@ -548,6 +548,7 @@ window.WestcoastScenes = {
       sceneObject('backyard', 'cafe', () => label("BackyardObject_cafe_1"), 'travel', 'Cafe', 1585, 300, 275, 500, 'cafe-door')
     ]
   },
+  MainMenu: {},
   Start: {},
   Prologue: { background: 'assets/story/prologue-road.svg', entry: 'PrologueText', nextScene: 'PrologueSearch' },
   PrologueSearch: { background: 'assets/story/prologue-house.svg', entry: 'PrologueSearchText', nextScene: 'PrologueRide' },
@@ -721,10 +722,11 @@ function scenePassage(name) {
     cursor.alt = '';
     cursor.hidden = true;
     stage.append(inventory, cursor);
+    const menus = window.WestcoastMenus.mount(root, stage);
     message.hidden = true;
     let sequence = null, index = 0, hovered = null;
     let conversation = null, review = null;
-    const busy = () => sequence || conversation || !choices.hidden || !inventory.hidden;
+    const busy = () => menus.blocksGameplay() || sequence || conversation || !choices.hidden || !inventory.hidden;
     const sceneExit = new Set(scene.inspectionExits || []);
     function moveItemCursor(event) {
       const rect = stage.getBoundingClientRect();
@@ -849,7 +851,7 @@ function scenePassage(name) {
         button.textContent = option.text;
         if (state?.includes(option.id)) button.classList.add('is-used');
         button.addEventListener('click', () => {
-          if (!history.hidden) return;
+          if (menus.blocksGameplay() || !history.hidden) return;
           choices.hidden = true;
           review = null;
           next.disabled = false;
@@ -919,7 +921,7 @@ function scenePassage(name) {
       else { sequence = null; endInteraction(); }
     }
     function forward() {
-      if (!sequence || !history.hidden) return;
+      if (menus.blocksGameplay() || !sequence || !history.hidden) return;
       if (index + 1 < sequence.steps.length) show(index + 1);
       else close();
     }
@@ -940,7 +942,7 @@ function scenePassage(name) {
       if (usingItem) cancelItem();
     }
     back.addEventListener('click', () => {
-      if (!history.hidden) return;
+      if (menus.blocksGameplay() || !history.hidden) return;
       if (sequence && index > 0) show(index - 1);
       else if (!sequence && review) {
         const previous = review;
@@ -977,10 +979,18 @@ function scenePassage(name) {
       historyToggle.focus();
     });
     const onKey = ev => {
-      if (ev.key === 'Escape' && (!inventory.hidden || State.variables.item)) {
+      if (ev.key === 'Escape') {
         ev.preventDefault();
-        if (!inventory.hidden) closeInventory();
-        else cancelItem();
+        if (ev.repeat || menus.escape()) return;
+        if (!history.hidden) historyClose.click();
+        else if (!inventory.hidden) closeInventory();
+        else if (State.variables.item) cancelItem();
+        else menus.pause();
+        return;
+      }
+      if (menus.blocksGameplay()) {
+        menus.trapFocus(ev);
+        return;
       }
       if ((sequence || !choices.hidden || conversation) && ev.code === 'Space' && (history.hidden || ev.target !== historyClose)) {
         ev.preventDefault();
@@ -1060,7 +1070,8 @@ function scenePassage(name) {
       tooltip.hidden = true;
     });
     stage.addEventListener('click', ev => {
-      if (ev.target.closest('.scene-overlay, .scene-history, .inventory-overlay')) return;
+      if (menus.blocksGameplay()) return;
+      if (ev.target.closest('.scene-overlay, .scene-history, .inventory-overlay, .menu-overlay')) return;
       if (busy()) { forward(); return; }
       const hit = pick(ev);
       if (hit) activate(hit.object);
@@ -1076,6 +1087,9 @@ function scenePassage(name) {
     render(root, scene);
   });
 })();
+
+:: MainMenu
+<div class="game-scene" data-scene="MainMenu"><div class="scene-overlay scene-message"></div></div>
 
 :: Start
 <<set $place = "Road">><<set $item = "">><<set $map = true>><<set $card = true>><<set $wallet = false>><<set $porridge = false>><<set $photo = false>><<set $steak = false>><<set $cap = false>><<set $tool = false>><<set $clue = false>><<set $noteRead = false>><<set $wallSeen = false>><<set $cafeAsked = false>><<set $chuckOut = false>><<set $chuckMet = false>><<set $photoUsed = false>><<set $steakUsed = false>><<set $capUsed = false>><<set $attemptOver = false>><<set $bikeBroken = false>><<set $paid = false>><<set $fixed = false>><<set $roadSeen = false>><<set $bikeSeen = false>><<set $binSeen = false>><<set $chuckInfo = false>><<set $yardBeforeInfoSeen = false>><<set $yardAfterInfoSeen = false>><<set $kristinKnown = false>><<set $kristinGreeted = false>><<set $patronOneGreeted = false>><<set $capOriginKnown = false>><<set $mechanicGreeted = false>><<set $mechanicProfessionKnown = false>><<set $tiredGreeted = false>><<set $tiredChuckAsked = false>><<set $tiredMoodAsked = false>>
@@ -1656,5 +1670,5 @@ function scenePassage(name) {
 
 <<storyText "EndingThanks">>
 
-<<storyLink "EndScreen_Start" "Start" "choice">>
+<<storyLink "EndScreen_Start" "MainMenu" "choice">>
 </div><div class="scene-overlay scene-message"></div></div>

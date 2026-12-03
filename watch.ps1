@@ -1,9 +1,9 @@
 $buildScript = Join-Path $PSScriptRoot 'build.ps1'
-$watchPaths = @('src', 'narrative', 'build.ps1', 'tools/compile_narrative.py') |
+$watchPaths = @('src', 'narrative', 'build.ps1', 'tools/compile_narrative.py', 'assets/menu/background.png') |
     ForEach-Object { Join-Path $PSScriptRoot $_ }
 
 function Get-BuildSnapshot {
-    (Get-ChildItem -LiteralPath $watchPaths -File -Recurse |
+    (Get-ChildItem -LiteralPath $watchPaths -File -Recurse -ErrorAction SilentlyContinue |
         Sort-Object FullName |
         ForEach-Object { "$($_.FullName)|$($_.LastWriteTimeUtc.Ticks)|$($_.Length)" }) -join "`n"
 }

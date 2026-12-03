@@ -1,0 +1,130 @@
+.menu-surface {
+  position: absolute;
+  inset: 0;
+}
+
+.menu-is-open .menu-surface {
+  filter: blur(7px);
+}
+
+.title-menu {
+  --menu-left: 148px;
+  --menu-top: 280px;
+  --menu-title-size: 105px;
+  --menu-button-size: 34px;
+  --menu-shade: .78;
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: var(--menu-top) 0 0 var(--menu-left);
+  background-color: #292321;
+  background-image:
+    linear-gradient(90deg, rgb(19 15 14 / var(--menu-shade)) 0%, rgb(19 15 14 / .27) 50%, transparent 76%),
+    var(--menu-image, linear-gradient(150deg, #664438, #b27b53 62%, #39383d));
+  background-size: cover;
+  background-position: center;
+  color: #fff3e1;
+  text-align: left;
+}
+
+#story .title-menu h1 {
+  margin: 0 0 42px;
+  color: inherit;
+  font: bold var(--menu-title-size)/1.08 Georgia, serif;
+  letter-spacing: 0;
+  text-shadow: 0 3px 14px #231913;
+}
+
+.title-menu-actions {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+
+.menu-button {
+  box-sizing: border-box;
+  padding: 14px 26px;
+  border: 1px solid #dcb795;
+  border-radius: 6px;
+  background: #291d19e0;
+  color: #fff3e1;
+  text-align: left;
+  font: bold var(--menu-button-size, 30px)/1.2 Arial, sans-serif;
+  cursor: pointer;
+}
+
+.title-menu .menu-button {
+  min-width: 290px;
+  padding-left: 0;
+  border-color: transparent;
+  background: transparent;
+  text-shadow: 0 2px 6px #231913;
+}
+
+#story .menu-button:hover,
+#story .menu-button:focus-visible {
+  border-color: #f3c28e;
+  color: #ffe3b6;
+  background: #553b2dd9;
+}
+
+.menu-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: #100d0bc7;
+}
+
+.menu-overlay[hidden] {
+  display: none;
+}
+
+.menu-dialog {
+  box-sizing: border-box;
+  display: grid;
+  gap: 18px;
+  min-width: 440px;
+  max-width: 720px;
+  padding: 36px;
+  border: 1px solid #b98672;
+  border-radius: 12px;
+  background: #2a211e;
+  color: #fff3e1;
+  font: 28px/1.35 Arial, sans-serif;
+}
+
+#story .menu-dialog h2 {
+  margin: 0 0 8px;
+  color: inherit;
+  font: bold 38px/1.2 Georgia, serif;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.menu-dialog p {
+  margin: 0 0 10px;
+}
+
+.menu-volume {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 205px 73px;
+  align-items: center;
+  column-gap: 16px;
+  min-height: 48px;
+}
+
+.menu-volume input {
+  width: 100%;
+  accent-color: #c98e69;
+}
+
+.menu-volume output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-is-open .scene-intro > * {
+  animation-play-state: paused;
+}
