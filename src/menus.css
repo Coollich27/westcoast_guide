@@ -9,11 +9,11 @@
 
 .title-menu {
   --menu-left: 148px;
-  --menu-top: 280px;
+  --menu-top: 40px;
+  --menu-actions-top: 435.4px;
   --menu-title-size: 105px;
-  --menu-logo-width: 320px;
-  --menu-logo-offset-x: -24px;
-  --menu-title-gap: 42px;
+  --menu-logo-width: 640px;
+  --menu-logo-offset-x: -48px;
   --menu-button-size: 34px;
   --menu-shade: .78;
   position: absolute;
@@ -53,8 +53,7 @@
 }
 
 #story .title-menu h1 {
-  height: calc(var(--menu-title-size) * 1.08);
-  margin: 0 0 var(--menu-title-gap);
+  margin: 0;
   color: inherit;
   font: bold var(--menu-title-size)/1.08 Georgia, serif;
   letter-spacing: 0;
@@ -70,6 +69,9 @@
 }
 
 .title-menu-actions {
+  position: absolute;
+  top: var(--menu-actions-top);
+  left: var(--menu-left);
   display: grid;
   gap: 16px;
   justify-items: start;
