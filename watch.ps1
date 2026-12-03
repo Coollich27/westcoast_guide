@@ -1,5 +1,5 @@
 $buildScript = Join-Path $PSScriptRoot 'build.ps1'
-$watchPaths = @('src', 'narrative', 'build.ps1', 'tools/compile_narrative.py', 'assets/menu/background.png') |
+$watchPaths = @('src', 'narrative', 'build.ps1', 'tools/compile_narrative.py', 'assets/menu/background.png', 'assets/menu/logo.png') |
     ForEach-Object { Join-Path $PSScriptRoot $_ }
 
 function Get-BuildSnapshot {

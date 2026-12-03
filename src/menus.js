@@ -152,7 +152,14 @@
           background.src = window.WestcoastMenuBackground;
           title.append(background);
         }
-        title.append(element('h1', '', 'Westcoast Guide'));
+        const heading = element('h1', '', 'Westcoast Guide');
+        if (window.WestcoastMenuLogo) {
+          const logo = element('img', 'title-menu-logo');
+          logo.alt = heading.textContent;
+          logo.addEventListener('load', () => heading.replaceChildren(logo), { once: true });
+          logo.src = window.WestcoastMenuLogo;
+        }
+        title.append(heading);
         const actions = element('div', 'title-menu-actions');
         const items = [
           { text: 'Начать', action: () => newSession('Start') },

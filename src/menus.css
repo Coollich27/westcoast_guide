@@ -11,6 +11,9 @@
   --menu-left: 148px;
   --menu-top: 280px;
   --menu-title-size: 105px;
+  --menu-logo-width: 320px;
+  --menu-logo-offset-x: -24px;
+  --menu-title-gap: 42px;
   --menu-button-size: 34px;
   --menu-shade: .78;
   position: absolute;
@@ -50,11 +53,20 @@
 }
 
 #story .title-menu h1 {
-  margin: 0 0 42px;
+  height: calc(var(--menu-title-size) * 1.08);
+  margin: 0 0 var(--menu-title-gap);
   color: inherit;
   font: bold var(--menu-title-size)/1.08 Georgia, serif;
   letter-spacing: 0;
   text-shadow: 0 3px 14px #231913;
+}
+
+.title-menu-logo {
+  display: block;
+  width: var(--menu-logo-width);
+  height: auto;
+  max-width: 100%;
+  margin-left: var(--menu-logo-offset-x);
 }
 
 .title-menu-actions {
@@ -75,19 +87,30 @@
   cursor: pointer;
 }
 
-.title-menu .menu-button {
+#story .title-menu .menu-button {
   min-width: 290px;
-  padding-left: 0;
-  border-color: transparent;
+  padding: 15px 27px 15px 1px;
+  appearance: none;
+  border: 0;
+  outline: 0;
   background: transparent;
+  box-shadow: none;
+  color: #fff3e1;
   text-shadow: 0 2px 6px #231913;
+  transition: color .2s ease, text-shadow .2s ease;
 }
 
-#story .menu-button:hover,
-#story .menu-button:focus-visible {
+#story .menu-dialog .menu-button:hover,
+#story .menu-dialog .menu-button:focus-visible {
   border-color: #f3c28e;
   color: #ffe3b6;
   background: #553b2dd9;
+}
+
+#story .title-menu .menu-button:hover,
+#story .title-menu .menu-button:focus-visible {
+  color: #fff2bd;
+  text-shadow: 0 0 8px #f7d58d, 0 0 22px #dca855;
 }
 
 .menu-overlay {

@@ -16,6 +16,7 @@ $dataFile = Join-Path ([IO.Path]::GetTempPath()) "westcoast-narrative-$buildId.j
 $menuFile = Join-Path ([IO.Path]::GetTempPath()) "westcoast-menu-$buildId.js"
 $candidate = Join-Path $projectDir ".game-$buildId.html"
 $menuBackground = Join-Path $projectDir 'assets/menu/background.png'
+$menuLogo = Join-Path $projectDir 'assets/menu/logo.png'
 
 try {
     & python -X utf8 $compiler $narrativeDir $sourceDir $dataFile
@@ -29,6 +30,10 @@ try {
     } else {
         Write-Warning 'assets/menu/background.png is missing. The title menu will use its CSS fallback.'
         [IO.File]::WriteAllText($menuFile, 'window.WestcoastMenuBackground = null;')
+    }
+    if ([IO.File]::Exists($menuLogo)) {
+        $logo = [Convert]::ToBase64String([IO.File]::ReadAllBytes($menuLogo))
+        [IO.File]::AppendAllText($menuFile, "`nwindow.WestcoastMenuLogo = 'data:image/png;base64,$logo';")
     }
 
     & $tweego --format=sugarcube-2 --output=$candidate $sourceDir $dataFile $menuFile
