@@ -53,9 +53,12 @@ def parse(path: Path, data: dict, origins: dict):
             fail(path, line, "после разделителя --- ожидается текст экрана")
         if screen:
             flush_screen(line)
-        if not screens:
+        if not screens and terminal != "empty":
             fail(path, line, f"блок «{block}» пуст")
-        data["blocks"][block] = {"steps": screens.copy(), "terminal": terminal}
+        data["blocks"][block] = {
+            "steps": screens.copy(),
+            "terminal": None if terminal == "empty" else terminal,
+        }
         screens.clear()
 
     def register(key: str, line: int):
@@ -89,13 +92,17 @@ def parse(path: Path, data: dict, origins: dict):
         elif block is None:
             fail(path, number, "текст должен быть внутри блока с заголовком ##")
         elif terminal:
-            fail(path, number, "после @choices или @end должен начинаться новый блок")
+            fail(path, number, "после завершающей директивы должен начинаться новый блок")
         elif line == "---":
             flush_screen(number)
             after_separator = True
         elif line in ("@choices", "@end"):
             flush_screen(number)
             terminal = line[1:]
+        elif line == "@empty":
+            if screen or screens or after_separator:
+                fail(path, number, "@empty допустима только в блоке без экранов")
+            terminal = "empty"
         elif line.startswith(("@", "#", "---")):
             fail(path, number, "неизвестная директива или неверный разделитель")
         else:

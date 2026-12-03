@@ -577,6 +577,7 @@ window.WestcoastScenes = {
       cafeObject('wall', () => label("CafeObject_wall_1"), 'inspect', 'CafeWallIntro', 387, 155, 385, 205, 'photos'),
       cafeObject('menu', () => label("CafeObject_menu_1"), 'inspect', 'CafeMenuSign', 1125, 135, 340, 170, 'menu'),
       cafeObject('people', () => label("CafeObject_people_1"), 'inspect', 'CafePeople', 720, 650, 400, 180, 'table'),
+      cafeObject('backyard', () => label("RoadObject_backyard_1"), 'travel', 'Backyard', 820, 240, 216, 386, 'backyard-door'),
       cafeObject('exit', () => label("CafeObject_exit_1"), 'travel', 'Road', 1605, 315, 238, 480, 'door'),
       cafeObject('bobby', v => v.patronOneGreeted ? label("CafeObject_bobby_1") : label("CafeObject_bobby_2"), 'npc', 'PatronOneTalk', 335, 495, 200, 300, 'bobby', v => !v.cap, 'PatronOne'),
       cafeObject('tired', () => label("CafeObject_tired_1"), 'npc', 'PatronTwoTalk', 595, 430, 180, 260, 'tired', null, 'PatronTwo'),
@@ -989,6 +990,9 @@ function scenePassage(name) {
       const follow = page.choices.find(option => option.kind === 'next' || scene.sequenceExits?.includes(option.passage));
       const finish = () => {
         const preceding = sequence;
+        if (name === 'KristinChuckMore' && !State.variables.backyardUnlocked) {
+          State.variables.backyardUnlocked = true;
+        }
         if (page.terminal === 'end') {
           endInteraction();
         } else if (page.terminal === 'choices' && conversation?.topics) {
@@ -1032,7 +1036,13 @@ function scenePassage(name) {
       const usingItem = Boolean(v.item);
       if (usingItem && (action.type === 'travel' || (action.type === 'inspect' && State.passage === 'Cafe'))) {
         start({ steps: scenePassage('Kristin').steps });
-      } else if (action.type === 'travel') Engine.play(action.passage);
+      } else if (action.type === 'travel') {
+        if (action.passage === 'Backyard' && !v.backyardUnlocked) {
+          start({ steps: storySteps("BackyardLocked") });
+        } else {
+          Engine.play(action.passage);
+        }
+      }
       else if (action.type === 'sequence') start(action.run(State.variables));
       else if (action.type === 'inspect') playScenePassage(action.passage);
       else if (action.type === 'npc') {
@@ -1202,7 +1212,7 @@ function scenePassage(name) {
 
 :: Start
 <<set $place = "Road">><<set $item = "">><<set $map = true>><<set $card = true>><<set $wallet = false>><<set $porridge = false>><<set $photo = false>><<set $steak = false>><<set $cap = false>><<set $tool = false>><<set $clue = false>><<set $noteRead = false>><<set $wallSeen = false>><<set $cafeAsked = false>><<set $chuckOut = false>><<set $chuckMet = false>><<set $photoUsed = false>><<set $steakUsed = false>><<set $capUsed = false>><<set $attemptOver = false>><<set $bikeBroken = false>><<set $paid = false>><<set $fixed = false>><<set $roadSeen = false>><<set $bikeSeen = false>><<set $binSeen = false>><<set $chuckInfo = false>><<set $yardBeforeInfoSeen = false>><<set $yardAfterInfoSeen = false>><<set $kristinKnown = false>><<set $kristinGreeted = false>><<set $patronOneGreeted = false>><<set $capOriginKnown = false>><<set $mechanicGreeted = false>><<set $mechanicProfessionKnown = false>><<set $tiredGreeted = false>><<set $tiredChuckAsked = false>><<set $tiredMoodAsked = false>>
-<<set $cafeSeen = false>><<set $backyardSeen = false>>
+<<set $cafeSeen = false>><<set $backyardSeen = false>><<set $backyardUnlocked = false>>
 <div class="game-scene" data-scene="Start">
 <div class="scene-overlay scene-intro">
 <<nobr>>
@@ -1262,6 +1272,7 @@ function scenePassage(name) {
 <<set $cafeSeen = true>>
 
 :: Backyard
+<<if ! $backyardUnlocked>><<goto "Road">><<else>>
 <<set $place = "Backyard">>
 <div class="game-scene" data-scene="Backyard">
 <div class="scene-overlay scene-title"><<storyLabel "BackyardTitle">></div>
@@ -1275,6 +1286,7 @@ function scenePassage(name) {
 <<include "SceneToolbar">>
 </div>
 <<set $backyardSeen = true>>
+<</if>>
 
 :: SceneToolbar
 <div class="scene-overlay scene-toolbar"><button type="button" class="scene-tool scene-inventory" aria-label="Инвентарь"><img src="assets/ui/inventory.svg" alt=""><span aria-hidden="true">Инвентарь</span></button><button type="button" class="scene-tool scene-controls" aria-label="Управление"><img src="assets/ui/controls.svg" alt=""><span aria-hidden="true">Управление</span></button></div>

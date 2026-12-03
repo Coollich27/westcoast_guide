@@ -1,5 +1,9 @@
 # Задний двор
 
+## BackyardLocked
+
+@empty
+
 ## BackyardArrival_1
 
 Задний двор. Пахнет тут явно не стейками.
