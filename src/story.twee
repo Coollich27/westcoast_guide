@@ -1049,10 +1049,14 @@ function scenePassage(name) {
       if (usingItem && (action.type === 'travel' || (action.type === 'inspect' && State.passage === 'Cafe'))) {
         start({ steps: scenePassage('Kristin').steps });
       } else if (action.type === 'travel') {
-        if (action.passage === 'Backyard' && !v.backyardUnlocked) {
+        const from = root.dataset.scene;
+        const to = action.passage;
+        const usesBackDoor = (from === 'Cafe' && to === 'Backyard') ||
+          (from === 'Backyard' && to === 'Cafe');
+        if (usesBackDoor && !v.backyardUnlocked) {
           start({ steps: storySteps("BackyardLocked") });
         } else {
-          Engine.play(action.passage);
+          Engine.play(to);
         }
       }
       else if (action.type === 'sequence') start(action.run(State.variables));
@@ -1287,7 +1291,6 @@ function scenePassage(name) {
 <<set $cafeSeen = true>>
 
 :: Backyard
-<<if ! $backyardUnlocked>><<goto "Road">><<else>>
 <<set $place = "Backyard">>
 <div class="game-scene" data-scene="Backyard">
 <div class="scene-overlay scene-title"><<storyLabel "BackyardTitle">></div>
@@ -1301,7 +1304,6 @@ function scenePassage(name) {
 <<include "SceneToolbar">>
 </div>
 <<set $backyardSeen = true>>
-<</if>>
 
 :: SceneToolbar
 <div class="scene-overlay scene-toolbar"><button type="button" class="scene-tool scene-inventory" aria-label="Инвентарь"><img src="assets/ui/inventory.svg" alt=""><span aria-hidden="true">Инвентарь</span></button><button type="button" class="scene-tool scene-controls" aria-label="Управление"><img src="assets/ui/controls.svg" alt=""><span aria-hidden="true">Управление</span></button></div>
