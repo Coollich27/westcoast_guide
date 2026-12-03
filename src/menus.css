@@ -191,6 +191,4 @@
   font-variant-numeric: tabular-nums;
 }
 
-.menu-is-open .scene-intro > * {
-  animation-play-state: paused;
-}
+.menu-text-speed { grid-template-columns: minmax(0, 1fr) 205px 155px; }

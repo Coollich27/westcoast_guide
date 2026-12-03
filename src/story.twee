@@ -448,16 +448,9 @@ body.scene-mode .passage {
   font: 32px/1.6 Georgia, serif;
 }
 .game-scene[data-scene="Start"], .game-scene[data-scene="EndScreen"] { background: #000; }
-.scene-intro > * { animation: intro-reveal .8s both; }
-.scene-intro > :nth-child(2) { animation-delay: .6s; }
-.scene-intro > :nth-child(3) { animation-delay: 1.2s; }
-.scene-intro > :nth-child(4) { animation-delay: 1.8s; }
-.scene-intro > :nth-child(5) { animation-delay: 2.4s; }
-@keyframes intro-reveal {
-  from { opacity: 0; pointer-events: none; visibility: hidden; }
-  to { opacity: 1; visibility: visible; }
-}
-@media (prefers-reduced-motion: reduce) { .scene-intro > * { animation: none; } }
+.scene-intro > p, .scene-intro > .intro-action { visibility: hidden; opacity: 0; }
+.scene-intro > .is-intro-visible { visibility: visible; opacity: 1; }
+#story ::highlight(westcoast-unprinted) { color: transparent; text-shadow: none; }
 .scene-history {
   position: absolute; z-index: 40; inset: 12% 18%; overflow: auto; overscroll-behavior: contain;
   padding: 28px; color: #fff8ec; background: #251d19; border: 1px solid #b98672;
@@ -510,12 +503,14 @@ Macro.add('storyText', {
   }
 });
 
-Macro.add('storyPage', {
+Macro.add('storyIntroduction', {
   handler() {
-    for (const step of storySteps(this.args[0])) {
-      const paragraph = document.createElement('p');
-      writeStoryText(paragraph, step);
-      this.output.append(paragraph);
+    for (const block of window.WestcoastNarrative.introduction) {
+      for (const step of storySteps(block)) {
+        const paragraph = document.createElement('p');
+        writeStoryText(paragraph, step);
+        this.output.append(paragraph);
+      }
     }
   }
 });
@@ -805,7 +800,17 @@ function scenePassage(name) {
     helpPanel.append(helpTitle, helpList, helpClose);
     help.append(helpPanel);
     stage.append(inventory, help, cursor);
-    const menus = window.WestcoastMenus.mount(root, stage);
+    const introContainer = root.querySelector('.scene-intro');
+    const intro = introContainer ? window.WestcoastTextEffects.introduction(introContainer) : null;
+    const menus = window.WestcoastMenus.mount(root, stage, paused => intro?.setPaused(paused));
+    const printer = window.WestcoastTextEffects.typewriter(
+      () => menus.blocksGameplay() || !history.hidden,
+      () => setup.textSpeed.get()
+    );
+    $(document).one(':passageinit', () => {
+      printer.finish();
+      intro?.dispose();
+    });
     message.hidden = true;
     let sequence = null, index = 0, hovered = null;
     let conversation = null, review = null;
@@ -888,11 +893,13 @@ function scenePassage(name) {
     function show(i) {
       index = i;
       const step = sequence.steps[i];
-      if (!sequence.applied.has(i)) {
+      const firstView = !sequence.applied.has(i);
+      if (firstView) {
         sequence.applied.add(i);
         if (step.onEnter) step.onEnter();
         if (conversation) conversation.history.push(step);
       }
+      printer.finish();
       line.replaceChildren();
       if (sequence.inlineSpeaker && step.speaker) {
         const name = document.createElement('span');
@@ -900,7 +907,9 @@ function scenePassage(name) {
         name.textContent = step.speaker + ':';
         line.append(name, ' — ');
       }
-      writeStoryText(line, step);
+      const body = document.createElement('span');
+      writeStoryText(body, step);
+      line.append(body);
       speech.scrollTop = 0;
       const voice = step.speaker || (step.italic ? '' : 'Майкл');
       speaker.textContent = conversation ? voice : (!sequence.inlineSpeaker ? step.speaker || '' : '');
@@ -912,6 +921,7 @@ function scenePassage(name) {
       tooltip.hidden = true;
       if (hovered) hovered.button.classList.remove('is-hovered');
       hovered = null;
+      if (firstView) printer.start(body);
     }
     function start(result) {
       if (result.passage) { Engine.play(result.passage); return; }
@@ -929,6 +939,7 @@ function scenePassage(name) {
     }
     refreshObjects();
     function endInteraction() {
+      printer.finish();
       sequence = null;
       conversation = null;
       review = null;
@@ -1026,6 +1037,7 @@ function scenePassage(name) {
     }
     function forward() {
       if (menus.blocksGameplay() || !sequence || !history.hidden) return;
+      if (printer.finish()) return;
       if (index + 1 < sequence.steps.length) show(index + 1);
       else close();
     }
@@ -1110,6 +1122,11 @@ function scenePassage(name) {
         }
         return;
       }
+      if (intro && ev.code === 'Space') {
+        ev.preventDefault();
+        if (!ev.repeat) intro.advance();
+        return;
+      }
       if ((sequence || !choices.hidden || conversation) && ev.code === 'Space' && (history.hidden || ev.target !== historyClose)) {
         ev.preventDefault();
         if (!ev.repeat) forward();
@@ -1189,8 +1206,9 @@ function scenePassage(name) {
       tooltip.hidden = true;
     });
     stage.addEventListener('click', ev => {
-      if (menus.blocksGameplay()) return;
-      if (ev.target.closest('.scene-overlay, .scene-history, .inventory-overlay, .menu-overlay')) return;
+      if (menus.blocksGameplay() || ev.target.closest('.menu-overlay')) return;
+      if (intro) { intro.advance(); return; }
+      if (ev.target.closest('.scene-overlay, .scene-history, .inventory-overlay')) return;
       if (busy()) { forward(); return; }
       const hit = pick(ev);
       if (hit) activate(hit.object);
@@ -1216,10 +1234,7 @@ function scenePassage(name) {
 <div class="game-scene" data-scene="Start">
 <div class="scene-overlay scene-intro">
 <<nobr>>
-<<storyPage "Introduction_1">>
-<<storyPage "Introduction_2">>
-<<storyPage "Introduction_3">>
-<<storyPage "Introduction_4">>
+<<storyIntroduction>>
 
 <div class="intro-action"><<storyLink "Start_Prologue" "Prologue" "choice">></div>
 <</nobr>>

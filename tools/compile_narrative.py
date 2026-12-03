@@ -146,12 +146,17 @@ def main():
     cli.add_argument("source", type=Path)
     cli.add_argument("output", type=Path)
     args = cli.parse_args()
-    data = {"blocks": {}, "labels": {}}
+    data = {"blocks": {}, "labels": {}, "introduction": []}
     origins = {}
     try:
         for path in sorted(args.narrative.rglob("*.md")):
             if path.name != "README.md":
+                before = len(data["blocks"])
                 parse(path, data, origins)
+                if path.relative_to(args.narrative).as_posix() == "story/introduction.md":
+                    data["introduction"] = list(data["blocks"])[before:]
+        if not any(data["blocks"][key]["steps"] for key in data["introduction"]):
+            fail(args.narrative / "story/introduction.md", 1, "во введении нужен хотя бы один абзац")
         validate_sources(args.source, data)
     except (NarrativeError, UnicodeError) as error:
         cli.exit(1, f"{error}\n")

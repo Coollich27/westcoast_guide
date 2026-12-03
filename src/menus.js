@@ -1,5 +1,6 @@
 (() => {
   const volumeKey = 'westcoast.volume.v1';
+  const textSpeedKey = 'westcoast.textSpeed.v1';
   const volumeFields = [
     ['master', 'Общая громкость'],
     ['music', 'Громкость музыки'],
@@ -7,6 +8,7 @@
   ];
   const clamp = value => Math.max(0, Math.min(100, Math.round(value)));
   const volumes = { master: 100, music: 100, effects: 100 };
+  let textSpeed = 50;
 
   try {
     const saved = JSON.parse(localStorage.getItem(volumeKey));
@@ -16,6 +18,19 @@
   } catch (_) {
     // Keep defaults if this browser disables storage or the stored data is invalid.
   }
+  try {
+    const saved = JSON.parse(localStorage.getItem(textSpeedKey));
+    if (Number.isFinite(saved)) textSpeed = clamp(saved);
+  } catch (_) {}
+
+  setup.textSpeed = Object.freeze({
+    get: () => textSpeed,
+    set(value) {
+      if (!Number.isFinite(value)) return;
+      textSpeed = clamp(value);
+      try { localStorage.setItem(textSpeedKey, JSON.stringify(textSpeed)); } catch (_) {}
+    }
+  });
 
   setup.volume = Object.freeze({
     get: () => ({ ...volumes }),
@@ -58,7 +73,7 @@
   }
 
   window.WestcoastMenus = {
-    mount(root, stage) {
+    mount(root, stage, onPauseChange) {
       const isTitle = root.dataset.scene === 'MainMenu';
       const surface = element('div', 'menu-surface');
       surface.append(...stage.children);
@@ -81,6 +96,7 @@
         overlay.hidden = true;
         surface.inert = false;
         root.classList.remove('menu-is-open');
+        onPauseChange?.(false);
         if (returnFocus?.isConnected && returnFocus !== document.body) returnFocus.focus({ preventScroll: true });
         returnFocus = null;
       }
@@ -91,6 +107,7 @@
         overlay.hidden = false;
         surface.inert = true;
         root.classList.add('menu-is-open');
+        onPauseChange?.(true);
         dialog.replaceChildren();
 
         if (view === 'pause') {
@@ -103,20 +120,24 @@
         } else if (view === 'settings') {
           dialog.setAttribute('aria-label', 'Настройки');
           dialog.append(element('h2', '', 'Настройки'));
-          for (const [key, title] of volumeFields) {
-            const row = element('label', 'menu-volume');
+          for (const [key, title] of [...volumeFields, ['textSpeed', 'Скорость печати текста']]) {
+            const typing = key === 'textSpeed';
+            const getValue = () => typing ? setup.textSpeed.get() : volumes[key];
+            const displayValue = () => typing && getValue() === 100 ? 'Мгновенно' : getValue() + '%';
+            const row = element('label', typing ? 'menu-volume menu-text-speed' : 'menu-volume');
             const name = element('span', '', title);
             const slider = element('input');
             slider.type = 'range';
             slider.min = '0';
             slider.max = '100';
             slider.step = '1';
-            slider.value = volumes[key];
+            slider.value = getValue();
             slider.setAttribute('aria-label', title);
-            const value = element('output', '', volumes[key] + '%');
+            const value = element('output', '', displayValue());
             slider.addEventListener('input', () => {
-              setup.volume.set(key, slider.valueAsNumber);
-              value.value = volumes[key] + '%';
+              if (typing) setup.textSpeed.set(slider.valueAsNumber);
+              else setup.volume.set(key, slider.valueAsNumber);
+              value.value = displayValue();
             });
             row.append(name, slider, value);
             dialog.append(row);
