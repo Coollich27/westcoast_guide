@@ -263,12 +263,39 @@ body.scene-mode .passage {
   text-shadow: 0 2px 6px #17191c;
 }
 
-.scene-inventory {
+.scene-toolbar {
   top: 24px;
   right: 32px;
+  display: flex;
+  gap: 12px;
 }
 
-.scene-inventory button, .inventory-close {
+#story .scene-tool {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 6px;
+  appearance: none;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.scene-tool img { width: 100%; height: 100%; transition: filter .2s ease; }
+.scene-tool:hover img, .scene-tool:focus-visible img {
+  filter: drop-shadow(0 0 5px #fff7cd) drop-shadow(0 0 12px #e4a241a6);
+}
+.scene-tool span {
+  display: none; position: absolute; top: 100%; right: 0;
+  border-radius: 6px; background: #251d19; color: #fff8ec; padding: 8px 12px;
+  font: 20px Arial, sans-serif; white-space: nowrap; pointer-events: none;
+}
+.scene-tool:hover span, .scene-tool:focus-visible span { display: block; }
+.has-selected-item .scene-tool span { display: none; }
+
+.inventory-close {
   padding: 12px 20px;
   border: 1px solid #b98672;
   border-radius: 6px;
@@ -277,9 +304,11 @@ body.scene-mode .passage {
   font: bold 22px Arial, sans-serif;
   cursor: pointer;
 }
-.has-dialogue .scene-inventory,
-.has-inventory .scene-inventory { display: none; }
-.has-inventory .scene-world { filter: blur(7px); }
+.has-dialogue .scene-toolbar,
+.has-inventory .scene-toolbar,
+.has-controls-help .scene-toolbar { display: none; }
+.has-inventory .scene-world,
+.has-controls-help .scene-world { filter: blur(7px); }
 .inventory-overlay {
   position: absolute;
   inset: 0;
@@ -330,6 +359,21 @@ body.scene-mode .passage {
   position: absolute; z-index: 41; width: 64px; height: 64px;
   pointer-events: none; filter: drop-shadow(0 2px 3px #211a17);
 }
+
+.controls-help-panel {
+  width: 1000px;
+  color: #fff8ec;
+  font: 24px/1.35 Arial, sans-serif;
+}
+#story .controls-help-panel h2 {
+  margin: 0 0 16px;
+  color: inherit;
+  font: bold 34px Georgia, serif;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.controls-help-panel ul { margin: 0; padding-left: 32px; }
+.controls-help-panel li + li { margin-top: 10px; }
 
 .scene-message {
   right: 36px;
@@ -422,7 +466,7 @@ body.scene-mode .passage {
 .scene-history button { position: sticky; top: 0; }
 
 .game-scene.has-dialogue .scene-object,
-.game-scene.has-dialogue .scene-inventory {
+.game-scene.has-dialogue .scene-toolbar {
   pointer-events: none;
 }
 
@@ -705,7 +749,8 @@ function scenePassage(name) {
     const historyLines = document.createElement('ol');
     history.append(historyClose, historyLines);
     stage.append(portraits, history);
-    const inventoryButton = root.querySelector('.scene-inventory button');
+    const inventoryButton = root.querySelector('.scene-inventory');
+    const helpButton = root.querySelector('.scene-controls');
     const inventory = document.createElement('section');
     inventory.className = 'inventory-overlay';
     inventory.setAttribute('aria-label', 'Инвентарь');
@@ -725,12 +770,45 @@ function scenePassage(name) {
     cursor.className = 'inventory-cursor';
     cursor.alt = '';
     cursor.hidden = true;
-    stage.append(inventory, cursor);
+    const help = document.createElement('section');
+    help.className = 'inventory-overlay controls-help';
+    help.setAttribute('role', 'dialog');
+    help.setAttribute('aria-modal', 'true');
+    help.setAttribute('aria-label', 'Управление');
+    help.hidden = true;
+    const helpPanel = document.createElement('div');
+    helpPanel.className = 'inventory-panel controls-help-panel';
+    const helpTitle = document.createElement('h2');
+    helpTitle.textContent = 'Управление';
+    const helpList = document.createElement('ul');
+    for (const instruction of [
+      'ЛКМ по объекту или NPC — взаимодействие.',
+      'ЛКМ по предмету в инвентаре — выбор предмета для применения.',
+      'ПКМ по предмету в инвентаре — осмотр.',
+      'ЛКМ по объекту с выбранным предметом — применение предмета.',
+      'ПКМ или Esc — отмена применения предмета.',
+      'Пробел — следующая реплика.',
+      'ЛКМ за пределами диалогового окна — следующая реплика.',
+      'Стрелки диалогового окна — переключение реплик.',
+      'Esc — закрытие открытого окна или открытие меню паузы.'
+    ]) {
+      const item = document.createElement('li');
+      item.textContent = instruction;
+      helpList.append(item);
+    }
+    const helpClose = document.createElement('button');
+    helpClose.type = 'button';
+    helpClose.className = 'inventory-close';
+    helpClose.setAttribute('aria-label', 'Закрыть управление');
+    helpClose.textContent = '×';
+    helpPanel.append(helpTitle, helpList, helpClose);
+    help.append(helpPanel);
+    stage.append(inventory, help, cursor);
     const menus = window.WestcoastMenus.mount(root, stage);
     message.hidden = true;
     let sequence = null, index = 0, hovered = null;
     let conversation = null, review = null;
-    const busy = () => menus.blocksGameplay() || sequence || conversation || !choices.hidden || !inventory.hidden;
+    const busy = () => menus.blocksGameplay() || sequence || conversation || !choices.hidden || !inventory.hidden || !help.hidden;
     const sceneExit = new Set(scene.inspectionExits || []);
     function moveItemCursor(event) {
       const rect = stage.getBoundingClientRect();
@@ -740,6 +818,8 @@ function scenePassage(name) {
     function cancelItem() {
       State.variables.item = '';
       cursor.hidden = true;
+      root.classList.remove('has-selected-item');
+      tooltip.hidden = !hovered || Boolean(busy());
     }
     function closeInventory(restoreFocus = true) {
       inventory.hidden = true;
@@ -768,6 +848,7 @@ function scenePassage(name) {
         cell.addEventListener('click', event => {
           closeInventory(false);
           State.variables.item = id;
+          root.classList.add('has-selected-item');
           cursor.src = itemImage(id);
           moveItemCursor(event);
           cursor.hidden = false;
@@ -788,6 +869,21 @@ function scenePassage(name) {
     }
     inventoryButton?.addEventListener('click', openInventory);
     inventoryClose.addEventListener('click', () => closeInventory());
+    function closeHelp() {
+      help.hidden = true;
+      root.classList.remove('has-controls-help');
+      helpButton?.focus();
+    }
+    helpButton?.addEventListener('click', () => {
+      if (busy()) return;
+      help.hidden = false;
+      root.classList.add('has-controls-help');
+      if (hovered) hovered.button.classList.remove('is-hovered');
+      hovered = null;
+      tooltip.hidden = true;
+      helpClose.focus();
+    });
+    helpClose.addEventListener('click', closeHelp);
     function show(i) {
       index = i;
       const step = sequence.steps[i];
@@ -987,6 +1083,7 @@ function scenePassage(name) {
         ev.preventDefault();
         if (ev.repeat || menus.escape()) return;
         if (!history.hidden) historyClose.click();
+        else if (!help.hidden) closeHelp();
         else if (!inventory.hidden) closeInventory();
         else if (State.variables.item) cancelItem();
         else menus.pause();
@@ -994,6 +1091,13 @@ function scenePassage(name) {
       }
       if (menus.blocksGameplay()) {
         menus.trapFocus(ev);
+        return;
+      }
+      if (!help.hidden) {
+        if (ev.key === 'Tab') {
+          ev.preventDefault();
+          helpClose.focus();
+        }
         return;
       }
       if ((sequence || !choices.hidden || conversation) && ev.code === 'Space' && (history.hidden || ev.target !== historyClose)) {
@@ -1004,7 +1108,7 @@ function scenePassage(name) {
     document.addEventListener('keydown', onKey);
     $(document).one(':passageinit', () => document.removeEventListener('keydown', onKey));
     root.addEventListener('click', ev => {
-      if (busy() && ev.target.closest('.scene-inventory')) {
+      if (busy() && ev.target.closest('.scene-toolbar')) {
         ev.preventDefault();
         ev.stopPropagation();
       }
@@ -1057,7 +1161,7 @@ function scenePassage(name) {
         hovered = next;
         if (hovered) hovered.button.classList.add('is-hovered');
       }
-      tooltip.hidden = !hovered;
+      tooltip.hidden = !hovered || Boolean(State.variables.item);
       if (hovered) {
         tooltip.textContent = hovered.button.getAttribute('aria-label');
         tooltip.style.left = `${Math.min(W - 380, hit.x + 22)}px`;
@@ -1065,6 +1169,7 @@ function scenePassage(name) {
       }
     });
     stage.addEventListener('contextmenu', ev => {
+      if (!help.hidden) { ev.preventDefault(); return; }
       if (!inventory.hidden || State.variables.item) ev.preventDefault();
       if (State.variables.item) cancelItem();
     });
@@ -1106,7 +1211,7 @@ function scenePassage(name) {
 <<storyPage "Introduction_3">>
 <<storyPage "Introduction_4">>
 
-<div><<storyLink "Start_Prologue" "Prologue" "choice">></div>
+<div class="intro-action"><<storyLink "Start_Prologue" "Prologue" "choice">></div>
 <</nobr>>
 </div>
 <div class="scene-overlay scene-message"></div>
@@ -1140,7 +1245,7 @@ function scenePassage(name) {
 <<set $place = "Road">>
 <div class="game-scene" data-scene="Road">
   <div class="scene-overlay scene-title"><<storyLabel "RoadTitle">></div>
-  <div class="scene-overlay scene-inventory"><button type="button">Инвентарь</button></div>
+  <<include "SceneToolbar">>
   <div class="scene-overlay scene-message"><<if ! $roadSeen>><<storyText "RoadArrival">><</if>></div>
 </div>
 <<set $roadSeen = true>>
@@ -1149,7 +1254,7 @@ function scenePassage(name) {
 <<set $place = "Cafe">>
 <div class="game-scene" data-scene="Cafe">
 <div class="scene-overlay scene-title"><<storyLabel "CafeTitle">></div>
-<div class="scene-overlay scene-inventory"><button type="button">Инвентарь</button></div>
+<<include "SceneToolbar">>
 <div class="scene-overlay scene-message">
 <<if ! $cafeSeen>><<if $kristinKnown && $cap>><<storyText "CafeArrival_11">><<elseif $kristinKnown>><<storyText "CafeArrival_10">><<elseif $cap>><<storyText "CafeArrival_01">><<else>><<storyText "CafeArrival_00">><</if>><</if>>
 </div>
@@ -1167,9 +1272,12 @@ function scenePassage(name) {
 <<if $chuckInfo && ! $yardAfterInfoSeen && ! $chuckOut>><<storyText "BackyardArrival_3">>
 <<set $yardAfterInfoSeen = true>><</if>>
 </div>
-<div class="scene-overlay scene-inventory"><button type="button">Инвентарь</button></div>
+<<include "SceneToolbar">>
 </div>
 <<set $backyardSeen = true>>
+
+:: SceneToolbar
+<div class="scene-overlay scene-toolbar"><button type="button" class="scene-tool scene-inventory" aria-label="Инвентарь"><img src="assets/ui/inventory.svg" alt=""><span aria-hidden="true">Инвентарь</span></button><button type="button" class="scene-tool scene-controls" aria-label="Управление"><img src="assets/ui/controls.svg" alt=""><span aria-hidden="true">Управление</span></button></div>
 
 :: StreetBin
 <<if $item !== "">><<storyText "StreetBin_1">><</if>>
