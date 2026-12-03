@@ -146,8 +146,12 @@
 
       if (isTitle) {
         const title = element('div', 'title-menu');
-        const image = window.WestcoastMenuBackground;
-        if (image) title.style.setProperty('--menu-image', 'url("' + image + '")');
+        if (window.WestcoastMenuBackground) {
+          const background = element('img', 'title-menu-background');
+          background.alt = '';
+          background.src = window.WestcoastMenuBackground;
+          title.append(background);
+        }
         title.append(element('h1', '', 'Westcoast Guide'));
         const actions = element('div', 'title-menu-actions');
         const items = [
