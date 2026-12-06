@@ -591,14 +591,36 @@ window.WestcoastScenes = {
       x: 1200, y: 549, width: 540,
       get height() { return this.width * 1086 / 1448; },
       hitPolygon: [[.08,.75],[.14,.55],[.23,.48],[.2,.34],[.24,.24],[.29,.19],[.24,.07],[.32,.06],[.35,.17],[.44,.22],[.52,.1],[.62,.1],[.62,.19],[.56,.23],[.63,.37],[.8,.34],[.88,.29],[.94,.37],[.93,.7],[.86,.89],[.72,.92],[.63,.94],[.36,.9],[.28,.97],[.16,.98],[.09,.91]],
-      action: { type: 'travel', passage: 'Road' }
+      action: { type: 'travel', passage: 'JourneyHighway' }
     }]
   },
+  // Coordinates use the 1920 × 1080 scene canvas and include transparent sprite margins.
+  JourneyHighway: journeyScene('01_highway', { x: 657.6, y: 28.6, width: 692.6, height: 252.1 }, 'JourneyTown'),
+  JourneyTown: journeyScene('02_town', { x: 911.6, y: 96.1, width: 618, height: 232 }, 'JourneyForest'),
+  JourneyForest: journeyScene('03_forest', { x: 640.7, y: 34.1, width: 744.1, height: 305.8 }, 'JourneyBeach'),
+  JourneyBeach: journeyScene('04_beach', { x: 813.7, y: 23.3, width: 772.6, height: 266.4 }, 'Road',
+    [[.06,.082],[.94,.082],[.97,.145],[.97,.85],[.94,.914],[.06,.914],[.03,.85],[.03,.145]]),
   Finale: { background: 'assets/road/background.svg', entry: 'FinaleLines', nextScene: 'Epilogue' },
   Epilogue: { background: 'assets/story/epilogue.svg', entry: 'EpilogueText', nextScene: 'EndScreen' },
   EndScreen: {}
 };
 window.WestcoastScenes.Finale.objects = window.WestcoastScenes.Road.objects;
+
+function journeyScene(folder, bounds, passage, hitPolygon =
+  [[.04,0],[.96,0],[1,.09],[1,.91],[.96,1],[.04,1],[0,.91],[0,.09]]) {
+  const directory = `assets/journey/${folder}`;
+  return {
+    background: `${directory}/background.png`,
+    objects: [{
+      id: `journey-${folder}-sign`,
+      name: 'Продолжить путь',
+      image: `${directory}/sign.png`,
+      ...bounds,
+      hitPolygon,
+      action: { type: 'travel', passage }
+    }]
+  };
+}
 
 function sceneObject(area, id, name, type, passage, x, y, width, height, image, visible, itemPassage) {
   return { id: `${area}-${id}`, name, x, y, width, height, image: `assets/${area}/${image}.svg`, visible, action: { type, passage, itemPassage } };
@@ -1232,6 +1254,18 @@ function scenePassage(name) {
 <div class="game-scene" data-scene="Start">
 <div class="scene-overlay scene-message"></div>
 </div>
+
+:: JourneyHighway
+<div class="game-scene" data-scene="JourneyHighway"><div class="scene-overlay scene-message"></div></div>
+
+:: JourneyTown
+<div class="game-scene" data-scene="JourneyTown"><div class="scene-overlay scene-message"></div></div>
+
+:: JourneyForest
+<div class="game-scene" data-scene="JourneyForest"><div class="scene-overlay scene-message"></div></div>
+
+:: JourneyBeach
+<div class="game-scene" data-scene="JourneyBeach"><div class="scene-overlay scene-message"></div></div>
 
 :: Road
 <<set $place = "Road">>
