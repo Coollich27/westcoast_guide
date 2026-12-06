@@ -207,6 +207,23 @@ body.scene-mode .passage {
   background-size: 100% 100%;
 }
 
+.scene-iris-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  cursor: pointer;
+  background: radial-gradient(circle at var(--iris-x) var(--iris-y),
+    transparent var(--iris-radius), #000 calc(var(--iris-radius) + 1px));
+}
+
+.scene-fade-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #000;
+  opacity: 0;
+}
+
 #story .scene-object {
   position: absolute;
   padding: 0;
@@ -584,6 +601,7 @@ window.WestcoastScenes = {
   MainMenu: {},
   Start: {
     background: 'assets/start/background.png',
+    iris: { x: 1470, y: 751.5, radius: 315, duration: 1750 },
     objects: [{
       id: 'start-motorcycle',
       name: 'Отправиться в путь',
@@ -591,7 +609,7 @@ window.WestcoastScenes = {
       x: 1200, y: 549, width: 540,
       get height() { return this.width * 1086 / 1448; },
       hitPolygon: [[.08,.75],[.14,.55],[.23,.48],[.2,.34],[.24,.24],[.29,.19],[.24,.07],[.32,.06],[.35,.17],[.44,.22],[.52,.1],[.62,.1],[.62,.19],[.56,.23],[.63,.37],[.8,.34],[.88,.29],[.94,.37],[.93,.7],[.86,.89],[.72,.92],[.63,.94],[.36,.9],[.28,.97],[.16,.98],[.09,.91]],
-      action: { type: 'travel', passage: 'JourneyHighway' }
+      action: { type: 'travel', passage: 'JourneyHighway', fade: true }
     }]
   },
   // Coordinates use the 1920 × 1080 scene canvas and include transparent sprite margins.
@@ -617,7 +635,7 @@ function journeyScene(folder, bounds, passage, hitPolygon =
       image: `${directory}/sign.png`,
       ...bounds,
       hitPolygon,
-      action: { type: 'travel', passage }
+      action: { type: 'travel', passage, fade: true }
     }]
   };
 }
@@ -828,15 +846,23 @@ function scenePassage(name) {
     help.append(helpPanel);
     stage.append(inventory, help, cursor);
     const menus = window.WestcoastMenus.mount(root, stage);
+    const transitions = window.WestcoastTransitions;
+    const iris = scene.iris && transitions.irisIn(stage, scene.iris, W, H);
+    const transitionBlocked = () => transitions.isFading() || iris?.blocksGameplay();
+    $(document).one(':passageinit', () => iris?.dispose());
+    if (root.dataset.scene === 'MainMenu') transitions.preload(window.WestcoastScenes.Start);
+    for (const object of scene.objects || []) {
+      if (object.action.fade) transitions.preload(window.WestcoastScenes[object.action.passage]);
+    }
     const printer = window.WestcoastTextEffects.typewriter(
-      () => menus.blocksGameplay() || !history.hidden,
+      () => transitionBlocked() || menus.blocksGameplay() || !history.hidden,
       () => setup.textSpeed.get()
     );
     $(document).one(':passageinit', () => printer.finish());
     message.hidden = true;
     let sequence = null, index = 0, hovered = null;
     let conversation = null, review = null;
-    const busy = () => menus.blocksGameplay() || sequence || conversation || !choices.hidden || !inventory.hidden || !help.hidden;
+    const busy = () => transitionBlocked() || menus.blocksGameplay() || sequence || conversation || !choices.hidden || !inventory.hidden || !help.hidden;
     const sceneExit = new Set(scene.inspectionExits || []);
     function moveItemCursor(event) {
       const rect = stage.getBoundingClientRect();
@@ -1058,7 +1084,7 @@ function scenePassage(name) {
       else { sequence = null; endInteraction(); }
     }
     function forward() {
-      if (menus.blocksGameplay() || !sequence || !history.hidden) return;
+      if (transitionBlocked() || menus.blocksGameplay() || !sequence || !history.hidden) return;
       if (printer.finish()) return;
       if (index + 1 < sequence.steps.length) show(index + 1);
       else close();
@@ -1077,6 +1103,8 @@ function scenePassage(name) {
           (from === 'Backyard' && to === 'Cafe');
         if (usesBackDoor && !v.backyardUnlocked) {
           start({ steps: storySteps("BackyardLocked") });
+        } else if (action.fade) {
+          transitions.fadeTo(window.WestcoastScenes[to], () => Engine.play(to), action.fade);
         } else {
           Engine.play(to);
         }
@@ -1090,7 +1118,7 @@ function scenePassage(name) {
       if (usingItem) cancelItem();
     }
     back.addEventListener('click', () => {
-      if (menus.blocksGameplay() || !history.hidden) return;
+      if (transitionBlocked() || menus.blocksGameplay() || !history.hidden) return;
       if (sequence && index > 0) show(index - 1);
       else if (!sequence && review) {
         const previous = review;
@@ -1127,6 +1155,10 @@ function scenePassage(name) {
       historyToggle.focus();
     });
     const onKey = ev => {
+      if (transitionBlocked()) {
+        ev.preventDefault();
+        return;
+      }
       if (ev.key === 'Escape') {
         ev.preventDefault();
         if (ev.repeat || menus.escape()) return;
@@ -1227,7 +1259,7 @@ function scenePassage(name) {
       tooltip.hidden = true;
     });
     stage.addEventListener('click', ev => {
-      if (menus.blocksGameplay() || ev.target.closest('.menu-overlay')) return;
+      if (transitionBlocked() || menus.blocksGameplay() || ev.target.closest('.menu-overlay')) return;
       if (ev.target.closest('.scene-overlay, .scene-history, .inventory-overlay')) return;
       if (busy()) { forward(); return; }
       const hit = pick(ev);
