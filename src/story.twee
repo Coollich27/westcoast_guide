@@ -248,6 +248,10 @@ body.scene-mode .passage {
   filter: drop-shadow(0 0 5px #fff7cd) drop-shadow(0 0 12px #e4a241a6);
 }
 
+.scene-object[id^="journey-"][id$="-sign"]:is(.is-hovered, :focus-visible) img {
+  filter: drop-shadow(0 0 7px #fff5b5) drop-shadow(0 0 17px #ffc45a);
+}
+
 #story .scene-object.is-disabled {
   cursor: default;
   filter: grayscale(1);
