@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 ID = r"[A-Za-z][A-Za-z0-9_]*"
-SPEAKERS = {"Майкл", "Официантка", "Кристин", "Посетитель", "Бобби", "Игорь", "Чак"}
+SPEAKERS = {"Майкл", "Официантка", "Кристин", "Посетитель", "Бобби", "Боб", "Мужчина в кепке", "Игорь", "Чак", "Парень", "Девушка", "Неизвестный мужчина", "Джек", "Мэг"}
 REFS = {
     "blocks": re.compile(r'<<story(?:Text|Page) "(' + ID + r')"|\b(?:storySteps|roadResponse)\("(' + ID + r')"'),
     "labels": re.compile(r'<<story(?:Link|Label) "(' + ID + r')"|\blabel\("(' + ID + r')"|\["(Item_\w+)", "Inspect\w+"\]'),
@@ -68,6 +68,10 @@ def parse(path: Path, data: dict, origins: dict):
         origins[key] = (path, line)
 
     for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+        if line.lstrip().startswith("<!--"):
+            if not re.fullmatch(r"<!--[^\n]*?-->\s*", line.lstrip()):
+                fail(path, number, "комментарий должен целиком помещаться в одну строку: <!-- ... -->")
+            continue
         if line.startswith("## "):
             flush_block(number)
             block = line[3:].strip()

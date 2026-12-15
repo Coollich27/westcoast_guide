@@ -257,6 +257,70 @@ body.scene-mode .passage {
   filter: grayscale(1);
 }
 
+.scene-object.house-bell span {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: #fff3d4;
+  font: 28px Georgia, serif;
+  text-shadow: 0 2px 6px #17131a;
+}
+
+.engine-puzzle {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: #080b10d9;
+}
+.engine-puzzle-frame {
+  position: relative;
+  width: 700px;
+  padding: 45px 50px 28px;
+  background: #292b2e;
+  border: 4px solid #bca47c;
+  color: #f5e8cf;
+  text-align: center;
+}
+.engine-puzzle-close {
+  position: absolute;
+  top: 4px;
+  right: 12px;
+  font-size: 38px;
+}
+.engine-puzzle-board {
+  width: 600px;
+  height: 450px;
+  display: grid;
+  grid-template-columns: 125px 150px 175px 150px;
+  grid-template-rows: 125px 175px 150px;
+  background: url('assets/puzzle/engine-placeholder.svg') center / 100% 100%;
+}
+.engine-puzzle-slot {
+  border: 2px solid #dfc59099;
+  background: #111822c9;
+}
+.engine-puzzle-slot .engine-puzzle-piece { width: 100%; height: 100%; }
+.engine-puzzle-pool {
+  min-height: 210px;
+  margin: 18px 0;
+  display: grid;
+  grid-template-columns: repeat(6, 100px);
+  grid-auto-rows: 100px;
+}
+.engine-puzzle-pool .engine-puzzle-piece { width: var(--piece-width); height: var(--piece-height); }
+.engine-puzzle-piece {
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  cursor: grab;
+  border: 1px solid #e8dfc7;
+}
+.engine-puzzle button { color: #fff1d2; background: #493c32; border: 1px solid #d5bd85; padding: 8px 18px; }
+.engine-puzzle.is-solved .engine-puzzle-board { box-shadow: 0 0 35px #f4d782; }
+
 .scene-tooltip {
   position: absolute;
   z-index: 20;
@@ -507,7 +571,8 @@ function writeStoryText(output, step) {
 Macro.add('storyText', {
   handler() {
     const block = storyBlocks()[this.args[0]];
-    for (const step of block.steps) {
+    for (const sourceStep of block.steps) {
+      const step = {...sourceStep, onEnter: () => setup.figjamLegacyStep?.(this.args[0], sourceStep)};
       const screen = document.createElement('span');
       screen.className = 'story-screen';
       screen.storyStep = step;
@@ -537,9 +602,7 @@ const renderedStorySteps = root => [...root.querySelectorAll('.story-screen')].m
 
 function roadMotorcycle(v) {
   if (v.item === 'tool' && v.bikeBroken && v.tool && !v.fixed) {
-    v.fixed = true;
-    v.item = '';
-    return roadResponse("BikeRepair");
+    return { puzzle: true };
   }
   if (v.item === 'tool' && !v.bikeBroken) return roadResponse("BikeUnknownRepair");
   if (v.item === 'tool' && v.fixed) return roadResponse("BikeAlreadyFixed");
@@ -554,7 +617,9 @@ function roadMotorcycle(v) {
   if (v.item === '' && v.bikeBroken && !v.fixed) return roadResponse("BikeNeedRepair");
   if (v.item === '' && v.attemptOver && !v.bikeBroken) {
     v.bikeBroken = true;
-    return roadResponse("BikeBreakdown");
+    const response = roadResponse("BikeBreakdown");
+    if (v.mechanicProfessionKnown) response.steps = [...response.steps.slice(0, -1), ...storySteps("FJ_bikeKnown")];
+    return response;
   }
   return { steps: [] };
 }
@@ -576,17 +641,18 @@ window.WestcoastScenes = {
     background: 'assets/cafe/background.svg',
     inspectionExits: ['Cafe', 'CafeLook', 'CafeTalk'],
     decorations: [
-      { image: 'assets/cafe/table.svg', x: 720, y: 650, width: 400, height: 180 }
+      { image: 'assets/cafe/table.svg', x: 720, y: 650, width: 400, height: 180 },
+      { image: 'assets/cafe/photos.svg', x: 387, y: 155, width: 385, height: 205 }
     ],
     objects: [
       cafeObject('interior', () => label("CafeObject_interior_1"), 'inspect', 'CafeInterior', 85, 180, 236, 195, 'decor'),
-      cafeObject('wall', () => label("CafeObject_wall_1"), 'inspect', 'CafeWallIntro', 387, 155, 385, 205, 'photos'),
+      cafeObject('wall', () => label("CafeObject_wall_1"), 'inspect', 'CafeWallIntro', 387, 155, 385, 205, 'photos', v => !v.photo),
       cafeObject('menu', () => label("CafeObject_menu_1"), 'inspect', 'CafeMenuSign', 1125, 135, 340, 170, 'menu'),
       cafeObject('backyard', () => label("RoadObject_backyard_1"), 'travel', 'Backyard', 820, 240, 216, 386, 'backyard-door'),
       cafeObject('exit', () => label("CafeObject_exit_1"), 'travel', 'Road', 1605, 315, 238, 480, 'door'),
       cafeObject('bobby', v => v.patronOneGreeted ? label("CafeObject_bobby_1") : label("CafeObject_bobby_2"), 'npc', 'PatronOneTalk', 335, 495, 200, 300, 'bobby', v => !v.cap, 'PatronOne'),
       cafeObject('tired', () => label("CafeObject_tired_1"), 'npc', 'PatronTwoTalk', 595, 430, 180, 260, 'tired', null, 'PatronTwo'),
-      cafeObject('mechanic', v => v.mechanicGreeted ? label("CafeObject_mechanic_1") : label("CafeObject_mechanic_2"), 'npc', 'MechanicTalk', 1145, 380, 185, 280, 'mechanic', null, 'Mechanic'),
+      cafeObject('mechanic', v => (v.fjIName || v.mechanicGreeted) ? label("CafeObject_mechanic_1") : label("CafeObject_mechanic_2"), 'npc', 'MechanicTalk', 1145, 380, 185, 280, 'mechanic', null, 'Mechanic'),
       cafeObject('kristin', v => v.kristinKnown ? label("CafeObject_kristin_1") : label("CafeObject_kristin_2"), 'npc', 'KristinTalk', 1390, 420, 190, 335, 'kristin', null, 'Kristin')
     ]
   },
@@ -594,9 +660,12 @@ window.WestcoastScenes = {
     background: 'assets/backyard/background.svg',
     inspectionExits: ['Backyard'],
     sequenceExits: ['Road'],
+    decorations: [
+      { image: 'assets/backyard/container.svg', x: 616, y: 400, width: 565, height: 420 }
+    ],
     objects: [
       sceneObject('backyard', 'trash', () => label("BackyardObject_trash_1"), 'inspect', 'TrashPile', 148, 625, 440, 265, 'trash'),
-      sceneObject('backyard', 'container', () => label("BackyardObject_container_1"), 'inspect', 'Container', 616, 400, 565, 420, 'container'),
+      sceneObject('backyard', 'container', () => label("BackyardObject_container_1"), 'inspect', 'Container', 616, 400, 565, 420, 'container', v => !v.chuckOut),
       sceneObject('backyard', 'chuck', () => label("BackyardObject_chuck_1"), 'npc', v => v.chuckMet ? 'Chuck' : 'ChuckFirst', 1235, 470, 240, 430, 'chuck', v => v.chuckOut, 'Chuck'),
       sceneObject('backyard', 'road', () => label("BackyardObject_road_1"), 'travel', 'Road', 25, 300, 235, 280, 'road-exit'),
       sceneObject('backyard', 'cafe', () => label("BackyardObject_cafe_1"), 'travel', 'Cafe', 1585, 300, 275, 500, 'cafe-door')
@@ -620,13 +689,21 @@ window.WestcoastScenes = {
   JourneyHighway: journeyScene('01_highway', { x: 657.6, y: 28.6, width: 692.6, height: 252.1 }, 'JourneyTown'),
   JourneyTown: journeyScene('02_town', { x: 911.6, y: 96.1, width: 618, height: 232 }, 'JourneyForest'),
   JourneyForest: journeyScene('03_forest', { x: 640.7, y: 34.1, width: 744.1, height: 305.8 }, 'JourneyBeach'),
-  JourneyBeach: journeyScene('04_beach', { x: 813.7, y: 23.3, width: 772.6, height: 266.4 }, 'Road',
+  JourneyBeach: journeyScene('04_beach', { x: 813.7, y: 23.3, width: 772.6, height: 266.4 }, 'CharlesHouse',
     [[.06,.082],[.94,.082],[.97,.145],[.97,.85],[.94,.914],[.06,.914],[.03,.85],[.03,.145]]),
+  CharlesHouse: {
+    background: 'assets/charles-house/background-placeholder.svg',
+    objects: [{ id: 'charles-house-bell', name: 'Позвонить в звонок',
+      image: 'assets/charles-house/bell-placeholder.svg', x: 867, y: 465, width: 186, height: 150,
+      visible: v => v.houseBell === 1 || v.houseBell === 3,
+      action: { type: 'house-bell' } }]
+  },
   Finale: { background: 'assets/road/background.svg', entry: 'FinaleLines', nextScene: 'Epilogue' },
   Epilogue: { background: 'assets/story/epilogue.svg', entry: 'EpilogueText', nextScene: 'EndScreen' },
   EndScreen: {}
 };
 window.WestcoastScenes.Finale.objects = window.WestcoastScenes.Road.objects;
+window.WestcoastScenes.JourneyBeach.objects[0].action.fade = { out: 600, black: 100, in: 1500 };
 
 function journeyScene(folder, bounds, passage, hitPolygon =
   [[.04,0],[.96,0],[1,.09],[1,.91],[.96,1],[.04,1],[0,.91],[0,.09]]) {
@@ -654,6 +731,8 @@ function dialogue(portrait, topics, repeatKey, end = 'Cafe') {
   return { playerPortrait: 'assets/dialogue/michael.svg', portrait: `assets/dialogue/${portrait}.svg`, topics, repeatKey, end };
 }
 const sceneConversations = {
+  BackyardLocked: dialogue('kristin'),
+  HouseTopics: { playerPortrait: 'assets/dialogue/michael.svg', portrait: 'assets/charles-house/couple-placeholder.svg', end: 'CharlesHouse' },
   KristinTalk: dialogue('kristin', 'KristinTopics', 'kristin', 'CafeTalk'),
   PatronOneTalk: dialogue('bobby', 'PatronOneTopics', 'bobby'),
   PatronOneTrade: dialogue('bobby'),
@@ -661,6 +740,7 @@ const sceneConversations = {
   MechanicTalk: dialogue('mechanic', 'MechanicTopics', 'mechanic'),
   MechanicPay: dialogue('mechanic', 'MechanicTopics', 'mechanic'),
   ChuckFirst: dialogue('chuck'),
+  Chuck: dialogue('chuck'),
   MemoryPhoto: dialogue('chuck'),
   MemorySteak: dialogue('chuck'),
   MemoryCap: dialogue('chuck'),
@@ -669,7 +749,9 @@ const sceneConversations = {
 const inventoryItems = {
   map: ["Item_map", "InspectMap"],
   card: ["Item_card", "InspectCard"],
+  marker: ["Item_marker", "InspectMarker"],
   wallet: ["Item_wallet", "InspectWallet"],
+  fjEmptyWallet: ["FJO_walletEmpty", "FJWalletEmpty"],
   porridge: ["Item_porridge", "InspectPorridge"],
   photo: ["Item_photo", "InspectPhoto"],
   steak: ["Item_steak", "InspectSteak"],
@@ -677,10 +759,11 @@ const inventoryItems = {
   tool: ["Item_tool", "InspectTool"],
   clue: ["Item_clue", "InspectClue"]
 };
-const itemImage = id => `assets/items/${id}.svg`;
+const itemImage = id => `assets/items/${id === "fjEmptyWallet" ? "wallet" : id === "card" && State.variables.cardSigned ? "signed-card" : id}.svg`;
 
 // Evaluate each reached passage once. Screen boundaries come from the compiled Markdown.
 function scenePassage(name) {
+  if (setup.figjamDialogue?.has(name)) return setup.figjamDialogue.page(name);
   const content = document.createElement('div');
   const source = Story.get(name).processText();
   // Keep the original conditions, but follow redirects inside the current scene.
@@ -710,6 +793,7 @@ function scenePassage(name) {
   };
 
   function render(root, scene) {
+    setup.figjamDialogue?.migrate();
     const stage = document.createElement('div');
     stage.className = 'scene-stage';
     root.prepend(stage);
@@ -734,6 +818,7 @@ function scenePassage(name) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'scene-object';
+      if (o.action.type === 'house-bell') button.classList.add('house-bell');
       if (o.action.type === 'npc') button.classList.add('is-npc');
       button.id = o.id;
       button.setAttribute('aria-label', typeof o.name === 'function' ? o.name(State.variables) : o.name);
@@ -742,6 +827,11 @@ function scenePassage(name) {
       img.src = o.image;
       img.alt = '';
       button.append(img);
+      if (o.action.type === 'house-bell') {
+        const caption = document.createElement('span');
+        caption.textContent = o.name;
+        button.append(caption);
+      }
       world.append(button);
       const entry = { ...o, button, img, available: o.enabled, enabled: !o.enabled || o.enabled(State.variables) };
       if (!entry.enabled) button.classList.add('is-disabled');
@@ -865,8 +955,8 @@ function scenePassage(name) {
     $(document).one(':passageinit', () => printer.finish());
     message.hidden = true;
     let sequence = null, index = 0, hovered = null;
-    let conversation = null, review = null;
-    const busy = () => transitionBlocked() || menus.blocksGameplay() || sequence || conversation || !choices.hidden || !inventory.hidden || !help.hidden;
+    let conversation = null, review = null, puzzleOpen = false;
+    const busy = () => transitionBlocked() || menus.blocksGameplay() || puzzleOpen || sequence || conversation || !choices.hidden || !inventory.hidden || !help.hidden;
     const sceneExit = new Set(scene.inspectionExits || []);
     function moveItemCursor(event) {
       const rect = stage.getBoundingClientRect();
@@ -890,7 +980,8 @@ function scenePassage(name) {
       grid.replaceChildren();
       for (const [id, [labelId, inspect]] of Object.entries(inventoryItems)) {
         if (!State.variables[id]) continue;
-        const captionText = label(labelId);
+        const captionText = id === "wallet" ? label(State.variables.fjSteakBought ? "FJO_walletLess" : "FJO_walletFull") :
+          id === "card" && State.variables.cardSigned ? label("Item_signedCard") : label(labelId);
         const cell = document.createElement('button');
         cell.type = 'button';
         cell.className = 'inventory-cell';
@@ -902,6 +993,32 @@ function scenePassage(name) {
         const caption = document.createElement('span');
         caption.textContent = captionText;
         cell.append(img, caption);
+        cell.draggable = id === 'marker';
+        cell.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', id));
+        if (id === 'map') {
+          cell.addEventListener('dragover', event => {
+            if (event.dataTransfer.types.includes('text/plain')) event.preventDefault();
+          });
+          cell.addEventListener('drop', event => {
+            event.preventDefault();
+            if (event.dataTransfer.getData('text/plain') !== 'marker' || !State.variables.marker) return;
+            closeInventory(false);
+            start({ steps: storySteps('MarkerMap'), onEnd: () => { endInteraction(); openInventory(); } });
+          });
+        }
+        if (id === 'card') {
+          cell.addEventListener('dragover', event => {
+            if (event.dataTransfer.types.includes('text/plain')) event.preventDefault();
+          });
+          cell.addEventListener('drop', event => {
+            event.preventDefault();
+            if (event.dataTransfer.getData('text/plain') !== 'marker' || !State.variables.marker || State.variables.cardSigned) return;
+            State.variables.cardSigned = true;
+            caption.textContent = label('Item_signedCard');
+            cell.setAttribute('aria-label', caption.textContent);
+            img.src = itemImage('card');
+          });
+        }
         grid.append(cell);
         cell.addEventListener('click', event => {
           closeInventory(false);
@@ -915,7 +1032,10 @@ function scenePassage(name) {
           event.preventDefault();
           event.stopPropagation();
           closeInventory(false);
-          start({ steps: scenePassage(inspect).steps, onEnd: () => { endInteraction(); openInventory(); } });
+          const inspectId = id === 'card' && State.variables.cardSigned ? 'InspectSignedCard' :
+            id === 'photo' && (State.variables.noteRead || State.variables.capUsed) ? 'InspectPhotoDated' :
+            id === 'steak' && State.variables.noteRead ? 'InspectSteakKnown' : inspect;
+          start({ steps: scenePassage(inspectId).steps, onEnd: () => { endInteraction(); openInventory(); } });
         });
       }
       inventory.hidden = false;
@@ -949,7 +1069,12 @@ function scenePassage(name) {
       if (firstView) {
         sequence.applied.add(i);
         if (step.onEnter) step.onEnter();
-        if (conversation) conversation.history.push(step);
+        if (conversation) {
+          if (step.speaker === 'Кристин' || step.speaker === 'Официантка') step.speaker = State.variables.kristinKnown ? 'Кристин' : 'Официантка';
+          if ((step.speaker === 'Игорь' || step.speaker === 'Посетитель') && conversation.portrait.endsWith('/mechanic.svg')) step.speaker = (State.variables.fjIName || State.variables.mechanicGreeted) ? 'Игорь' : 'Посетитель';
+          if (step.speaker === 'Мужчина в кепке' && conversation.portrait.endsWith('/bobby.svg') && State.variables.fjBobName) step.speaker = 'Боб';
+          conversation.history.push(step);
+        }
       }
       printer.finish();
       line.replaceChildren();
@@ -990,6 +1115,38 @@ function scenePassage(name) {
       }
     }
     refreshObjects();
+    if (root.dataset.scene === 'CharlesHouse') {
+      if (State.variables.houseBell === 2) {
+        State.variables.houseBell = 3;
+        refreshObjects();
+      }
+      if (State.variables.houseBell === 4) {
+        setTimeout(() => {
+          if (!document.contains(root)) return;
+          if (State.variables.megJackGreetingPending) {
+            transitions.fadeTo(window.WestcoastScenes.Road, () => Engine.play('Road'));
+          } else {
+            playScenePassage('HouseTopics');
+          }
+        }, 0);
+      } else if (!State.variables.houseBell) {
+        State.variables.houseBell = 0;
+        const revealBell = () => {
+          if (!document.contains(root) || State.variables.houseBell !== 0) return;
+          if (transitions.isFading()) {
+            setTimeout(revealBell, 100);
+            return;
+          }
+          setTimeout(() => {
+            if (document.contains(root) && State.variables.houseBell === 0) {
+              State.variables.houseBell = 1;
+              refreshObjects();
+            }
+          }, 1000);
+        };
+        revealBell();
+      }
+    }
     function endInteraction() {
       printer.finish();
       sequence = null;
@@ -1053,10 +1210,15 @@ function scenePassage(name) {
       const follow = page.choices.find(option => option.kind === 'next' || scene.sequenceExits?.includes(option.passage));
       const finish = () => {
         const preceding = sequence;
+        if (name === 'ChuckFirstMore') State.variables.chuckFirstDone = true;
         if (name === 'KristinChuckMore' && !State.variables.backyardUnlocked) {
           State.variables.backyardUnlocked = true;
         }
-        if (page.terminal === 'end') {
+        if (page.terminal === 'house-exit') {
+          State.variables.megJackGreetingPending = true;
+          endInteraction();
+          transitions.fadeTo(window.WestcoastScenes.Road, () => Engine.play('Road'), { out: 1500 });
+        } else if (page.terminal === 'end') {
           endInteraction();
         } else if (page.terminal === 'choices' && conversation?.topics) {
           sequence = null;
@@ -1100,20 +1262,59 @@ function scenePassage(name) {
       const usingItem = Boolean(v.item);
       if (usingItem && (action.type === 'travel' || (action.type === 'inspect' && State.passage === 'Cafe'))) {
         start({ steps: scenePassage('Kristin').steps });
+      } else if (action.type === 'house-bell') {
+        if (v.houseBell === 1) {
+          v.houseBell = 2;
+          refreshObjects();
+          start({ steps: window.WestcoastNarrative.blocks.FJH_noAnswer.steps,
+            onEnd: () => {
+              endInteraction();
+              setTimeout(() => {
+                if (document.contains(root) && v.houseBell === 2) {
+                  v.houseBell = 3;
+                  refreshObjects();
+                }
+              }, 1000);
+            } });
+        } else if (v.houseBell === 3) {
+          v.houseBell = 4;
+          refreshObjects();
+          start({ steps: window.WestcoastNarrative.blocks.FJH_answer.steps,
+            onEnd: () => { endInteraction(); playScenePassage('HouseTopics'); } });
+        }
       } else if (action.type === 'travel') {
         const from = root.dataset.scene;
         const to = action.passage;
         const usesBackDoor = (from === 'Cafe' && to === 'Backyard') ||
           (from === 'Backyard' && to === 'Cafe');
         if (usesBackDoor && !v.backyardUnlocked) {
-          start({ steps: storySteps("BackyardLocked") });
+          if (from === 'Cafe') playScenePassage('BackyardLocked');
+          else start({ steps: storySteps("BackyardLockedInside") });
         } else if (action.fade) {
           transitions.fadeTo(window.WestcoastScenes[to], () => Engine.play(to), action.fade);
         } else {
           Engine.play(to);
         }
       }
-      else if (action.type === 'sequence') start(action.run(State.variables));
+      else if (action.type === 'sequence') {
+        const result = action.run(State.variables);
+        if (result.puzzle) {
+          const openPuzzle = () => {
+            State.variables.puzzleStarted = true;
+            puzzleOpen = true;
+            window.WestcoastPuzzle.open(stage, State.variables,
+              () => {
+                puzzleOpen = false;
+                State.variables.fixed = true;
+                start(roadResponse('BikeRepair'));
+              },
+              () => { puzzleOpen = false; },
+              () => menus.blocksGameplay());
+          };
+          if (v.puzzleStarted) openPuzzle();
+          else start({ steps: storySteps('BikePuzzleIntro'), onEnd: () => { endInteraction(); openPuzzle(); } });
+        } else start(result);
+      }
       else if (action.type === 'inspect') playScenePassage(action.passage);
       else if (action.type === 'npc') {
         const target = v.item && action.itemPassage ? action.itemPassage : action.passage;
@@ -1285,6 +1486,9 @@ function scenePassage(name) {
 <div class="game-scene" data-scene="MainMenu"><div class="scene-overlay scene-message"></div></div>
 
 :: Start
+<<set $houseBell = 0>><<set $fjJackKnown = false>><<set $fjMegKnown = false>>
+<<set $marker = false>><<set $cardSigned = false>><<set $chuckFirstDone = false>><<set $trashSeen = false>><<set $puzzlePlaced = []>><<set $puzzleStarted = false>>
+<<run Object.assign(State.variables, {"fjKMet": false, "fjIName": false, "fjSteakBought": false, "fjEmptyWallet": false, "fjDirected": false, "fjMotherAsked": false, "fjPhotosAsked": false, "fjGreetingsPassed": false, "fjKSearch": false, "fjKFather": false, "fjPersonalDone": false, "fjIVisited": false, "fjIOrigin": false, "fjIChuckAsked": false, "fjPaymentRequested": false, "fjSteakKnown": false, "megJackGreetingPending": false, "fjPersonalStage": 0, "fjArrivalAnswer": "", "fjVersion": 1})>>
 <<set $place = "Road">><<set $item = "">><<set $map = true>><<set $card = true>><<set $wallet = false>><<set $porridge = false>><<set $photo = false>><<set $steak = false>><<set $cap = false>><<set $tool = false>><<set $clue = false>><<set $noteRead = false>><<set $wallSeen = false>><<set $cafeAsked = false>><<set $chuckOut = false>><<set $chuckMet = false>><<set $photoUsed = false>><<set $steakUsed = false>><<set $capUsed = false>><<set $attemptOver = false>><<set $bikeBroken = false>><<set $paid = false>><<set $fixed = false>><<set $roadSeen = false>><<set $bikeSeen = false>><<set $binSeen = false>><<set $chuckInfo = false>><<set $yardBeforeInfoSeen = false>><<set $yardAfterInfoSeen = false>><<set $kristinKnown = false>><<set $kristinGreeted = false>><<set $patronOneGreeted = false>><<set $capOriginKnown = false>><<set $mechanicGreeted = false>><<set $mechanicProfessionKnown = false>><<set $tiredGreeted = false>><<set $tiredChuckAsked = false>><<set $tiredMoodAsked = false>>
 <<set $cafeSeen = false>><<set $backyardSeen = false>><<set $backyardUnlocked = false>>
 <div class="game-scene" data-scene="Start">
@@ -1302,6 +1506,9 @@ function scenePassage(name) {
 
 :: JourneyBeach
 <div class="game-scene" data-scene="JourneyBeach"><div class="scene-overlay scene-message"></div></div>
+
+:: CharlesHouse
+<div class="game-scene" data-scene="CharlesHouse"><div class="scene-overlay scene-message"></div></div>
 
 :: Road
 <<set $place = "Road">>
@@ -1329,10 +1536,6 @@ function scenePassage(name) {
 <div class="scene-overlay scene-title"><<storyLabel "BackyardTitle">></div>
 <div class="scene-overlay scene-message">
 <<if ! $backyardSeen>><<storyText "BackyardArrival_1">><</if>>
-<<if ! $chuckInfo && ! $yardBeforeInfoSeen>><<storyText "BackyardArrival_2">>
-<<set $yardBeforeInfoSeen = true>><</if>>
-<<if $chuckInfo && ! $yardAfterInfoSeen && ! $chuckOut>><<storyText "BackyardArrival_3">>
-<<set $yardAfterInfoSeen = true>><</if>>
 </div>
 <<include "SceneToolbar">>
 </div>
@@ -1351,7 +1554,7 @@ function scenePassage(name) {
 <<storyLink "StreetBin_Road" "Road" "choice">>
 
 :: StreetBinTake
-<<set $binSeen = true>><<set $wallet = true>>
+<<set $binSeen = true>><<set $marker = true>>
 <<storyText "StreetBinTake">>
 
 <<storyLink "StreetBinTake_Road" "Road" "choice">>
@@ -1380,6 +1583,7 @@ function scenePassage(name) {
 <<storyLink "CafeInterior_CafeLook" "CafeLook" "choice">>
 
 :: CafeWallIntro
+<<if $wallSeen>><<goto "CafeWall">><</if>>
 <<storyText "CafeWallIntro">>
 
 <<storyLink "CafeWallIntro_CafeWallMiddle" "CafeWallMiddle" "next">>
@@ -1423,94 +1627,10 @@ function scenePassage(name) {
 <<storyLink "CafeTalk_Cafe" "Cafe" "choice">>
 
 :: Kristin
-<<if $item !== "">><<storyText "Kristin">><</if>>
-<<if $item !== "">><<storyLink "Kristin_CafeTalk" "CafeTalk" "choice">><</if>>
 
 :: KristinTalk
-<<if $kristinGreeted && ! $kristinKnown>><<storyText "KristinTalk_1">><</if>>
-<<if $kristinGreeted && $kristinKnown>><<storyText "KristinTalk_2">><</if>>
-<<if ! $kristinGreeted>><<storyText "KristinTalk_3">>
-<<set $kristinGreeted = true>><</if>>
-
-<<include "KristinTopics">>
 
 :: KristinTopics
-<<storyLink "KristinTopics_KristinPlace" "KristinPlace" "choice">>
-<<storyLink "KristinTopics_KristinChuck" "KristinChuck" "choice">>
-<<if $wallSeen>><<storyLink "KristinTopics_KristinPhotos" "KristinPhotos" "choice">><</if>>
-<<if $noteRead && ! $steak>><<storyLink "KristinTopics_OrderSteak" "OrderSteak" "choice">><</if>>
-<<if $cafeAsked>><<storyLink "KristinTopics_KristinOwner" "KristinOwner" "choice">><</if>>
-<<if $cafeAsked && ! $kristinKnown>><<storyLink "KristinTopics_KristinSelf" "KristinSelf" "choice">><</if>>
-<<if $kristinKnown>><<storyLink "KristinTopics_KristinDream" "KristinDream" "choice">><</if>>
-<<storyLink "KristinTopics_CafeTalk" "CafeTalk" "leave">>
-
-:: KristinPlace
-<<set $cafeAsked = true>>
-<<storyText "KristinPlace">>
-
-<<storyLink "KristinPlace_KristinTopics" "KristinTopics" "next">>
-
-:: KristinOwner
-<<storyText "KristinOwner">>
-
-<<storyLink "KristinOwner_KristinTopics" "KristinTopics" "next">>
-
-:: KristinSelf
-<<storyText "KristinSelf">>
-<<set $kristinKnown = true>>
-
-<<storyLink "KristinSelf_KristinTopics" "KristinTopics" "next">>
-
-:: KristinDream
-<<storyText "KristinDream">>
-
-<<storyLink "KristinDream_KristinDreamMore" "KristinDreamMore" "next">>
-
-:: KristinDreamMore
-<<storyText "KristinDreamMore">>
-
-<<storyLink "KristinDreamMore_KristinDreamEnd" "KristinDreamEnd" "next">>
-
-:: KristinDreamEnd
-<<storyText "KristinDreamEnd">>
-
-<<storyLink "KristinDreamEnd_KristinTopics" "KristinTopics" "next">>
-
-:: KristinPhotos
-<<storyText "KristinPhotos">>
-
-<<storyLink "KristinPhotos_KristinTopics" "KristinTopics" "next">>
-
-:: KristinChuck
-<<if ! $chuckInfo>><<storyText "KristinChuck_1">>
-
-<<storyLink "KristinChuck_KristinChuckMore" "KristinChuckMore" "next">><</if>>
-<<if $chuckInfo && ! $chuckOut>><<storyText "KristinChuck_2">>
-
-<<storyLink "KristinChuck_KristinTopics" "KristinTopics" "next">><</if>>
-<<if $chuckInfo && $chuckOut>><<storyText "KristinChuck_3">>
-
-<<storyLink "KristinChuck_KristinTopics" "KristinTopics" "next">><</if>>
-
-:: KristinChuckMore
-<<storyText "KristinChuckMore_1">>
-<<set $chuckInfo = true>><<set $porridge = true>>
-
-<<storyText "KristinChuckMore_2">>
-
-<<storyLink "KristinChuckMore_KristinTopics" "KristinTopics" "next">>
-
-:: OrderSteak
-<<storyText "OrderSteak">>
-
-<<storyLink "OrderSteak_OrderSteakResult" "OrderSteakResult" "next">>
-
-:: OrderSteakResult
-<<if $wallet>><<set $steak = true>>
-<<storyText "OrderSteakResult_1">><</if>>
-<<if ! $wallet>><<storyText "OrderSteakResult_2">><</if>>
-
-<<storyLink "OrderSteakResult_KristinTopics" "KristinTopics" "next">>
 
 :: PatronOne
 <<if $item === "card" && $card && ! $cap && $chuckMet && $capOriginKnown>><<goto "PatronOneTrade">><</if>>
@@ -1532,7 +1652,7 @@ function scenePassage(name) {
 
 :: PatronOneTopics
 <<storyLink "PatronOneTopics_PatronOneLocal" "PatronOneLocal" "choice">>
-<<storyLink "PatronOneTopics_PatronOneChuck" "PatronOneChuck" "choice">>
+<<if ! $chuckInfo && ! $chuckMet>><<storyLink "PatronOneTopics_PatronOneChuck" "PatronOneChuck" "choice">><</if>>
 <<storyLink "PatronOneTopics_CapTalk" "CapTalk" "choice">>
 <<if $chuckMet && $capOriginKnown && $card && ! $cap>><<storyLink "PatronOneTopics_PatronOneTrade" "PatronOneTrade" "choice">><</if>>
 <<storyLink "PatronOneTopics_Cafe" "Cafe" "leave">>
@@ -1594,75 +1714,24 @@ function scenePassage(name) {
 <<storyLink "PatronTwoMood_PatronTwoTalk" "PatronTwoTalk" "next">>
 
 :: Mechanic
-<<if $item === "wallet" && $bikeBroken && $wallet && ! $paid>><<goto "MechanicPay">><</if>>
-<<if ! ($item === "") && ! ($item === "wallet")>><<storyText "Mechanic_1">><</if>>
-<<if $item === "wallet" && ! $bikeBroken>><<storyText "Mechanic_2">><</if>>
-<<if $item !== "">><<storyLink "Mechanic_Cafe" "Cafe" "choice">><</if>>
 
 :: MechanicTalk
-<<if $mechanicGreeted>><<storyText "MechanicTalk_1">>
-
-<<include "MechanicTopics">><</if>>
-<<if ! $mechanicGreeted>><<storyText "MechanicTalk_2">>
-
-<<storyLink "MechanicTalk_MechanicMeetEnd" "MechanicMeetEnd" "next">><</if>>
-
-:: MechanicMeetEnd
-<<storyText "MechanicMeetEnd">>
-<<set $mechanicGreeted = true>>
-
-<<storyLink "MechanicMeetEnd_MechanicTopics" "MechanicTopics" "next">>
 
 :: MechanicTopics
-<<storyLink "MechanicTopics_MechanicOrigin" "MechanicOrigin" "choice">>
-<<if $mechanicProfessionKnown>><<storyLink "MechanicTopics_MechanicBike" "MechanicBike" "choice">><</if>>
-<<storyLink "MechanicTopics_MechanicChuck" "MechanicChuck" "choice">>
-<<if $bikeBroken && ! $fixed>><<storyLink "MechanicTopics_MechanicBroken" "MechanicBroken" "choice">><</if>>
-<<storyLink "MechanicTopics_Cafe" "Cafe" "leave">>
-
-:: MechanicOrigin
-<<storyText "MechanicOrigin">>
-
-<<storyLink "MechanicOrigin_MechanicOriginEnd" "MechanicOriginEnd" "next">>
-
-:: MechanicOriginEnd
-<<storyText "MechanicOriginEnd">>
-<<set $mechanicProfessionKnown = true>>
-
-<<storyLink "MechanicOriginEnd_MechanicTopics" "MechanicTopics" "next">>
-
-:: MechanicBike
-<<storyText "MechanicBike">>
-
-<<storyLink "MechanicBike_MechanicTopics" "MechanicTopics" "next">>
-
-:: MechanicChuck
-<<storyText "MechanicChuck">>
-
-<<storyLink "MechanicChuck_MechanicTopics" "MechanicTopics" "next">>
-
-:: MechanicBroken
-<<if ! $paid>><<storyText "MechanicBroken_1">><</if>>
-<<if $paid>><<storyText "MechanicBroken_2">><</if>>
-
-<<storyLink "MechanicBroken_MechanicTopics" "MechanicTopics" "next">>
 
 :: MechanicPay
-<<set $wallet = false>><<set $tool = true>><<set $paid = true>><<set $item = "">>
-<<storyText "MechanicPay">>
-
-<<storyLink "MechanicPay_MechanicPayEnd" "MechanicPayEnd" "next">>
-
-:: MechanicPayEnd
-<<storyText "MechanicPayEnd">>
-
-<<storyLink "MechanicPayEnd_MechanicTopics" "MechanicTopics" "next">>
 
 :: TrashPile
-<<if $item === "" && $binSeen>><<storyText "TrashPile_1">><</if>>
-<<if $item === "" && ! $binSeen>><<storyText "TrashPile_2">><</if>>
+<<if $item === "" && ! $trashSeen>><<storyText "TrashPile_1">>
+<<storyLink "TrashPile_Backyard" "TrashPileTake" "next">><</if>>
+<<if $item === "" && $trashSeen>><<storyText "TrashPile_2">><</if>>
 <<if $item !== "">><<storyText "TrashPile_3">><</if>>
 
+<<storyLink "TrashPile_Backyard" "Backyard" "choice">>
+
+:: TrashPileTake
+<<set $trashSeen = true>><<set $wallet = true>>
+<<storyText "TrashPileTake">>
 <<storyLink "TrashPile_Backyard" "Backyard" "choice">>
 
 :: Container
@@ -1688,7 +1757,8 @@ function scenePassage(name) {
 <<if $chuckMet && $item === "photo" && $photoUsed>><<storyText "Chuck_5">><</if>>
 <<if $chuckMet && $item === "steak" && $steakUsed>><<storyText "Chuck_6">><</if>>
 <<if $chuckMet && $item === "cap" && $capUsed>><<storyText "Chuck_7">><</if>>
-<<if $chuckMet && ! ($item === "") && ! ($item === "photo") && ! ($item === "steak") && ! ($item === "cap")>><<storyText "Chuck_8">><</if>>
+<<if $chuckMet && $item === "wallet" && ! $attemptOver>><<storyText "ChuckWallet">><</if>>
+<<if $chuckMet && ! ($item === "") && ! ($item === "photo") && ! ($item === "steak") && ! ($item === "cap") && ! ($item === "wallet" && ! $attemptOver)>><<storyText "Chuck_8">><</if>>
 
 <<storyLink "Chuck_Backyard" "Backyard" "choice">>
 
@@ -1708,56 +1778,55 @@ function scenePassage(name) {
 
 :: MemoryPhoto
 <<set $photoUsed = true>><<set $item = "">>
-<<storyText "MemoryPhoto">>
+<<storyText "FJMemoryPhoto">>
 
 <<storyLink "MemoryPhoto_MemoryPhotoEnd" "MemoryPhotoEnd" "next">>
 
 :: MemoryPhotoEnd
-<<storyText "MemoryPhotoEnd">>
+<<storyText "FJMemoryPhotoEnd">>
 
 <<storyLink "MemoryPhotoEnd_MemoryAfter" "MemoryAfter" "next">>
 
 :: MemorySteak
-<<set $steakUsed = true>><<set $item = "">>
-<<storyText "MemorySteak">>
+<<set $item = "">>
+<<storyText "FJMemorySteak">>
 
 <<storyLink "MemorySteak_MemorySteakEnd" "MemorySteakEnd" "next">>
 
 :: MemorySteakEnd
-<<storyText "MemorySteakEnd">>
+<<storyText "FJMemorySteakEnd">>
 
 <<storyLink "MemorySteakEnd_MemoryAfter" "MemoryAfter" "next">>
 
 :: MemoryCap
 <<set $capUsed = true>><<set $item = "">>
-<<storyText "MemoryCap">>
+<<storyText "FJMemoryCap">>
 
 <<storyLink "MemoryCap_MemoryCapEnd" "MemoryCapEnd" "next">>
 
 :: MemoryCapEnd
-<<storyText "MemoryCapEnd">>
+<<storyText "FJMemoryCapEnd">>
 
 <<storyLink "MemoryCapEnd_MemoryAfter" "MemoryAfter" "next">>
 
 :: MemoryAfter
 <<if $photoUsed && $steakUsed && $capUsed>><<goto "Failure">><</if>>
-<<storyText "MemoryAfter">>
+<<if ($photoUsed ? 1 : 0) + ($steakUsed ? 1 : 0) + ($capUsed ? 1 : 0) === 2>><<storyText "FJMemoryOneLeft">><<else>><<storyText "FJMemoryTwoLeft">><</if>>
 
 <<storyLink "MemoryAfter_Backyard" "Backyard" "choice">>
 
 :: Failure
 <<set $attemptOver = true>>
-<<storyText "Failure">>
+<<storyText "FJFailure">>
 
 <<storyLink "Failure_FailureEnd" "FailureEnd" "next">>
 
 :: FailureEnd
-<<storyText "FailureEnd">>
+<<storyText "FJFailureEnd">>
 
 <<storyLink "FailureEnd_Road" "Road" "choice">>
 
 :: InspectMap
-<<set $noteRead = true>>
 <<storyText "InspectMap">>
 
 
@@ -1765,8 +1834,8 @@ function scenePassage(name) {
 <<storyText "InspectCard">>
 
 :: InspectWallet
-<<if ! $steak>><<storyText "InspectWallet_1">><</if>>
-<<if $steak>><<storyText "InspectWallet_2">><</if>>
+<<if ! $fjSteakBought>><<storyText "InspectWallet_1">><</if>>
+<<if $fjSteakBought>><<storyText "InspectWallet_2">><</if>>
 
 :: InspectPorridge
 <<storyText "InspectPorridge">>
