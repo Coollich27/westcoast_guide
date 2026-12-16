@@ -28,7 +28,7 @@
   pages.KristinTalk = () => page(lines(v().kristinGreeted ? 'kAgain' : 'kHello', {0: s => s.kristinGreeted = true}), topicsK());
   function topicsK() {
     const s = v(), a = [];
-    if (!s.chuckMet) a.push(q(s.chuckInfo ? 'chuckRepeat' : s.fjDirected ? 'chuckDirected' : 'chuck', 'FJKChuck'));
+    if (!s.chuckOut) a.push(q(s.chuckInfo ? 'chuckRepeat' : s.fjDirected ? 'chuckDirected' : 'chuck', 'FJKChuck'));
     if (!s.cafeAsked) a.push(q('place', 'FJKPlace'));
     if (s.cafeAsked && !s.fjMotherAsked) a.push(q('mother', 'FJKMother'));
     if (!s.fjKMet) a.push(q(s.kristinKnown ? 'meetKnown' : 'meet', 'FJKMeet'));
@@ -94,7 +94,7 @@
     if (!s.mechanicGreeted) a.push(q(s.fjIName?'iMeetKnown':'iMeet','FJIMeet'));
     if (s.mechanicGreeted&&!s.fjIOrigin) a.push(q('origin','FJIOrigin'));
     if (s.fjIOrigin&&!prof(s)) a.push(q('workResume','FJIWorkResume'));
-    if (!s.chuckMet) a.push(q('iChuck','FJIChuck'));
+    if (!s.chuckOut) a.push(q('iChuck','FJIChuck'));
     if (s.bikeBroken&&prof(s)&&!s.paid&&!s.fixed) a.push(q('help','FJIHelp'));
     if (s.paid&&s.tool&&!s.fixed) a.push(q('reminder','FJIReminder'));
     a.push(leaveI());return a;
@@ -114,6 +114,7 @@
   pages.Mechanic = () => {
     const s=v();
     if(s.item==='wallet'&&s.wallet&&!s.paid&&s.bikeBroken&&s.fjPaymentRequested&&s.fjSteakBought) return {redirect:'MechanicPay'};
+    if (s.item==='wallet' && s.wallet && s.bikeBroken && !s.paid && !s.fjPaymentRequested) return {redirect:'MechanicTopics'};
     return page(lines(s.item==='wallet'&&!s.bikeBroken?'tooEarly':'wrong'),[leaveI()]);
   };
   pages.MechanicPay = () => {
@@ -127,18 +128,19 @@
       ...step, onEnter: () => { if (events[index]) events[index](v()); }
     })), choices);
   const hq = (id, target) => q('h' + id, 'FJH' + target);
-  const hWhere = () => [hq('What', 'History'), hq('Where', 'AskWhere')];
+  const hWhere = () => [hq('What', 'AskHistory'), hq('Where', 'AskWhere')];
   const hFarewell = () => [hq('Thanks', 'Thanks'), hq('Leave', 'Leave')];
   pages.HouseTopics = () => page([], [hq('Wrong', 'Wrong'), hq('Search', 'Search')]);
   pages.FJHWrong = () => house('wrong', [hq('Crazy', 'Crazy'), hq('Yes', 'Yes'), hq('NotQuite', 'NotQuite'), hq('Father', 'Father')]);
   pages.FJHSearch = () => house('search', [hq('Charles', 'SearchCharles')], {1:s=>{s.fjJackKnown=true;s.fjMegKnown=true;}});
   pages.FJHCrazy = () => house('crazy', [hq('Charles', 'Charles'), hq('Nickname', 'Nickname')]);
   pages.FJHYes = () => house('yes', [hq('Where', 'AskWhere')]);
-  pages.FJHNotQuite = () => house('notQuite', hWhere());
+  pages.FJHNotQuite = () => house('notQuite', [next('FJHAskHistory')]);
   pages.FJHFather = () => house('father', hWhere());
   pages.FJHCharles = () => house('charles', [hq('Where', 'AskWhere')]);
-  pages.FJHSearchCharles = () => house('searchCharles', hWhere());
-  pages.FJHNickname = () => house('nickname', [hq('What', 'History')]);
+  pages.FJHSearchCharles = () => house('searchCharles', [next('FJHAskHistory')]);
+  pages.FJHNickname = () => house('nickname', [next('FJHHistory')]);
+  pages.FJHAskHistory = () => house('askHistory', [next('FJHHistory')]);
   pages.FJHHistory = () => house('history', [next('FJHLocation')]);
   pages.FJHAskWhere = () => house('askWhere', [next('FJHLocation')]);
   pages.FJHLocation = () => house('location', [hq('Directions', 'Directions'), hq('Map', 'Map')]);
@@ -148,24 +150,31 @@
   pages.FJHCool = () => house('cool', hFarewell());
   pages.FJHThanks = () => house('thanks', [next('FJHGreeting')]);
   pages.FJHLeave = () => house('leave', [next('FJHGreeting')]);
-  pages.FJHGreeting = () => ({...house('greeting', [], {0:s=>{s.fjJackKnown=true;s.fjMegKnown=true;}}),terminal:'house-exit'});
+  pages.FJHGreeting = () => ({
+    ...(v().fjJackKnown && v().fjMegKnown
+      ? house('greeting')
+      : house('greetingIntroductions', [], {0:s=>{s.fjMegKnown=true;},1:s=>{s.fjJackKnown=true;}})),
+    terminal:'house-exit'
+  });
   const worker = block => page(window.WestcoastNarrative.blocks['FJW_' + block].steps);
   pages.PatronTwoTalk = () => {
     const s = v();
-    if (s.fjWorkerSpoken) return {...worker(s.fjWorkerRude ? 'repeatRude' : 'repeatNormal'), terminal:'end'};
-    const topic = s.bikeBroken ? q('workerMechanic','FJWMechanic') :
-      s.chuckMet ? q('workerMood','FJWMood') : q('workerChuck','FJWChuck');
+    const stage = s.bikeBroken ? 3 : s.chuckOut ? 2 : 1;
+    if (s.fjWorkerStage === stage) return {...worker(s.fjWorkerRude ? 'repeatRude' : 'repeatNormal'), terminal:'end'};
+    const topic = stage === 3 ? q('workerMechanic','FJWMechanic') :
+      stage === 2 ? q('workerMood','FJWMood') : q('workerChuck','FJWChuck');
     return page([], [topic, q('workerLeave','Cafe','leave')]);
   };
   pages.FJWChuck = () => ({...worker('chuck'), terminal:'end',
     steps: worker('chuck').steps.map((step, index) => ({...step,
-      onEnter: index === 0 ? () => {v().fjWorkerSpoken=true;} : undefined}))});
+      onEnter: index === 2 ? () => {v().fjWorkerSpoken=true;v().fjWorkerStage=1;v().fjDirected=true;} : undefined}))});
   pages.FJWMood = () => ({...worker('mood'), terminal:'end',
     steps: worker('mood').steps.map((step, index) => ({...step,
-      onEnter: index === 0 ? () => {v().fjWorkerSpoken=true;} : undefined}))});
+      onEnter: index === 0 ? () => {v().fjWorkerSpoken=true;v().fjWorkerStage=2;} : undefined}))});
   pages.FJWMechanic = () => page(worker('mechanic').steps.map((step, index) => ({...step,
-    onEnter: index === 0 ? () => {v().fjWorkerSpoken=true;} : undefined})),
-    [q('workerRude','FJWRude'), q('workerThanks','Cafe','leave')]);
+    onEnter: index === 0 ? () => {v().fjWorkerSpoken=true;v().fjWorkerStage=3;} : undefined})),
+    [q('workerRude','FJWRude'), q('workerThanks','FJWThanks')]);
+  pages.FJWThanks = () => ({...worker('thanks'), terminal:'end'});
   pages.FJWRude = () => ({...worker('rude'), terminal:'end',
     steps: worker('rude').steps.map((step, index) => ({...step,
       onEnter: index === 0 ? () => {v().fjWorkerRude=true;} : undefined}))});
@@ -188,7 +197,8 @@
     const steps = bob('chuck');
     if (!known) steps.push(...bob('kristinWho'));
     steps.push(...bob('chuckEnd'));
-    steps[4].onEnter = () => {v().kristinKnown=true;v().fjBobChuckAsked=true;};
+    steps[4].onEnter = () => {v().fjBobChuckAsked=true;v().fjDirected=true;};
+    if (!known) steps[6].onEnter = () => {v().kristinKnown=true;};
     return page(steps, [next('PatronOneTalk')]);
   };
   pages.FJBCap = () => page(bob('cap'), [q('bYes','FJBYes'),q('bWhy','FJBWhy')]);

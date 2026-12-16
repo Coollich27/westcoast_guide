@@ -1033,7 +1033,7 @@ function scenePassage(name) {
           event.stopPropagation();
           closeInventory(false);
           const inspectId = id === 'card' && State.variables.cardSigned ? 'InspectSignedCard' :
-            id === 'photo' && (State.variables.noteRead || State.variables.capUsed) ? 'InspectPhotoDated' :
+            id === 'photo' && (State.variables.noteRead || State.variables.capUsed || State.variables.photoUsed) ? 'InspectPhotoDated' :
             id === 'steak' && State.variables.noteRead ? 'InspectSteakKnown' : inspect;
           start({ steps: scenePassage(inspectId).steps, onEnd: () => { endInteraction(); openInventory(); } });
         });
@@ -1783,6 +1783,7 @@ function scenePassage(name) {
 <<storyLink "MemoryPhoto_MemoryPhotoEnd" "MemoryPhotoEnd" "next">>
 
 :: MemoryPhotoEnd
+<<if $photoUsed && $steakUsed && $capUsed>><<goto "Failure">><</if>>
 <<storyText "FJMemoryPhotoEnd">>
 
 <<storyLink "MemoryPhotoEnd_MemoryAfter" "MemoryAfter" "next">>
@@ -1794,6 +1795,7 @@ function scenePassage(name) {
 <<storyLink "MemorySteak_MemorySteakEnd" "MemorySteakEnd" "next">>
 
 :: MemorySteakEnd
+<<if $photoUsed && $steakUsed && $capUsed>><<goto "Failure">><</if>>
 <<storyText "FJMemorySteakEnd">>
 
 <<storyLink "MemorySteakEnd_MemoryAfter" "MemoryAfter" "next">>
@@ -1805,6 +1807,7 @@ function scenePassage(name) {
 <<storyLink "MemoryCap_MemoryCapEnd" "MemoryCapEnd" "next">>
 
 :: MemoryCapEnd
+<<if $photoUsed && $steakUsed && $capUsed>><<goto "Failure">><</if>>
 <<storyText "FJMemoryCapEnd">>
 
 <<storyLink "MemoryCapEnd_MemoryAfter" "MemoryAfter" "next">>
@@ -1824,7 +1827,7 @@ function scenePassage(name) {
 :: FailureEnd
 <<storyText "FJFailureEnd">>
 
-<<storyLink "FailureEnd_Road" "Road" "choice">>
+<<storyLink "Chuck_Backyard" "Backyard" "choice">>
 
 :: InspectMap
 <<storyText "InspectMap">>
