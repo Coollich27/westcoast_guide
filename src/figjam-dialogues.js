@@ -159,20 +159,19 @@
   const worker = block => page(window.WestcoastNarrative.blocks['FJW_' + block].steps);
   pages.PatronTwoTalk = () => {
     const s = v();
-    const stage = s.bikeBroken ? 3 : s.chuckOut ? 2 : 1;
-    if (s.fjWorkerStage === stage) return {...worker(s.fjWorkerRude ? 'repeatRude' : 'repeatNormal'), terminal:'end'};
-    const topic = stage === 3 ? q('workerMechanic','FJWMechanic') :
-      stage === 2 ? q('workerMood','FJWMood') : q('workerChuck','FJWChuck');
+    if (s.fjWorkerSpoken) return {...worker(s.fjWorkerRude ? 'repeatRude' : 'repeatNormal'), terminal:'end'};
+    const topic = s.bikeBroken ? q('workerMechanic','FJWMechanic') :
+      s.chuckOut ? q('workerMood','FJWMood') : q('workerChuck','FJWChuck');
     return page([], [topic, q('workerLeave','Cafe','leave')]);
   };
   pages.FJWChuck = () => ({...worker('chuck'), terminal:'end',
     steps: worker('chuck').steps.map((step, index) => ({...step,
-      onEnter: index === 2 ? () => {v().fjWorkerSpoken=true;v().fjWorkerStage=1;v().fjDirected=true;} : undefined}))});
+      onEnter: index === 2 ? () => {v().fjWorkerSpoken=true;v().fjDirected=true;} : undefined}))});
   pages.FJWMood = () => ({...worker('mood'), terminal:'end',
     steps: worker('mood').steps.map((step, index) => ({...step,
-      onEnter: index === 0 ? () => {v().fjWorkerSpoken=true;v().fjWorkerStage=2;} : undefined}))});
+      onEnter: index === 0 ? () => {v().fjWorkerSpoken=true;} : undefined}))});
   pages.FJWMechanic = () => page(worker('mechanic').steps.map((step, index) => ({...step,
-    onEnter: index === 0 ? () => {v().fjWorkerSpoken=true;v().fjWorkerStage=3;} : undefined})),
+    onEnter: index === 0 ? () => {v().fjWorkerSpoken=true;} : undefined})),
     [q('workerRude','FJWRude'), q('workerThanks','FJWThanks')]);
   pages.FJWThanks = () => ({...worker('thanks'), terminal:'end'});
   pages.FJWRude = () => ({...worker('rude'), terminal:'end',
