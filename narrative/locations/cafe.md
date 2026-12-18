@@ -104,8 +104,8 @@
 @option CafeWallIntro_CafeLook: Вернуться
 @option CafeWallMiddle_CafeWall: Продолжить
 @option CafeWallMiddle_CafeLook: Вернуться
-@option CafeWall_TakePhoto: Забрать фотографию
-@option CafeWall_CafeLook: Оставить ее на стене
+@option CafeWall_TakePhoto: Взять фотографию
+@option CafeWall_CafeLook: Уйти
 @option CafeMenuSign_CafeLook: Вернуться
 @option CafeTalk_Kristin: Поговорить с официанткой
 @option CafeTalk_Kristin_alternate: Поговорить с Кристин

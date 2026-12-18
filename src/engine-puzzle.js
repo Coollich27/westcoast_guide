@@ -1,5 +1,6 @@
 (() => {
   const count = 12;
+  const poolOrder = [8, 3, 10, 1, 6, 11, 4, 0, 9, 2, 7, 5];
 
   function open(stage, state, onComplete, onClose, blocked) {
     const placed = new Set(state.puzzlePlaced || []);
@@ -64,8 +65,10 @@
         finishIfSolved();
       });
       if (placed.has(index)) slot.append(piece(index));
-      else pool.append(piece(index));
       board.append(slot);
+    }
+    for (const index of poolOrder) {
+      if (!placed.has(index)) pool.append(piece(index));
     }
 
     close.addEventListener('click', () => {

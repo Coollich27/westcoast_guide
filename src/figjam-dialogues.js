@@ -132,12 +132,12 @@
   const hFarewell = () => [hq('Thanks', 'Thanks'), hq('Leave', 'Leave')];
   pages.HouseTopics = () => page([], [hq('Wrong', 'Wrong'), hq('Search', 'Search')]);
   pages.FJHWrong = () => house('wrong', [hq('Crazy', 'Crazy'), hq('Yes', 'Yes'), hq('NotQuite', 'NotQuite'), hq('Father', 'Father')]);
-  pages.FJHSearch = () => house('search', [hq('Charles', 'SearchCharles')], {1:s=>{s.fjJackKnown=true;s.fjMegKnown=true;}});
+  pages.FJHSearch = () => house('search', [next('FJHSearchCharles')], {1:s=>{s.fjJackKnown=true;s.fjMegKnown=true;}});
   pages.FJHCrazy = () => house('crazy', [hq('Charles', 'Charles'), hq('Nickname', 'Nickname')]);
-  pages.FJHYes = () => house('yes', [hq('Where', 'AskWhere')]);
+  pages.FJHYes = () => house('yes', [next('FJHAskWhere')]);
   pages.FJHNotQuite = () => house('notQuite', [next('FJHAskHistory')]);
   pages.FJHFather = () => house('father', hWhere());
-  pages.FJHCharles = () => house('charles', [hq('Where', 'AskWhere')]);
+  pages.FJHCharles = () => house('charles', [next('FJHAskWhere')]);
   pages.FJHSearchCharles = () => house('searchCharles', [next('FJHAskHistory')]);
   pages.FJHNickname = () => house('nickname', [next('FJHHistory')]);
   pages.FJHAskHistory = () => house('askHistory', [next('FJHHistory')]);
@@ -164,15 +164,18 @@
       s.chuckOut ? q('workerMood','FJWMood') : q('workerChuck','FJWChuck');
     return page([], [topic, q('workerLeave','Cafe','leave')]);
   };
-  pages.FJWChuck = () => ({...worker('chuck'), terminal:'end',
-    steps: worker('chuck').steps.map((step, index) => ({...step,
-      onEnter: index === 2 ? () => {v().fjWorkerSpoken=true;v().fjDirected=true;} : undefined}))});
-  pages.FJWMood = () => ({...worker('mood'), terminal:'end',
-    steps: worker('mood').steps.map((step, index) => ({...step,
-      onEnter: index === 0 ? () => {v().fjWorkerSpoken=true;} : undefined}))});
-  pages.FJWMechanic = () => page(worker('mechanic').steps.map((step, index) => ({...step,
-    onEnter: index === 0 ? () => {v().fjWorkerSpoken=true;} : undefined})),
-    [q('workerRude','FJWRude'), q('workerThanks','FJWThanks')]);
+  // All three initial topics join the same response choice on the FigJam board.
+  function workerResponse(block) {
+    const steps = worker(block).steps.map(step => ({...step}));
+    steps.at(-1).onEnter = () => {
+      v().fjWorkerSpoken = true;
+      if (block === 'chuck') v().fjDirected = true;
+    };
+    return page(steps, [q('workerRude','FJWRude'), q('workerThanks','FJWThanks')]);
+  }
+  pages.FJWChuck = () => workerResponse('chuck');
+  pages.FJWMood = () => workerResponse('mood');
+  pages.FJWMechanic = () => workerResponse('mechanic');
   pages.FJWThanks = () => ({...worker('thanks'), terminal:'end'});
   pages.FJWRude = () => ({...worker('rude'), terminal:'end',
     steps: worker('rude').steps.map((step, index) => ({...step,
@@ -182,12 +185,12 @@
     const s = v(), options = [];
     if (!s.chuckInfo && !s.chuckMet && !s.fjBobChuckAsked) options.push(q('bChuck','FJBChuck'));
     options.push(q(s.capOriginKnown ? 'bCapRepeat' : 'bCap', s.capOriginKnown ? 'FJBCapRepeat' : 'FJBCap'));
-    if (s.chuckFirstDone && s.capOriginKnown && s.card && s.cardSigned && !s.cap) options.push(q('bTrade','FJBTrade'));
+    if (s.capOriginKnown && s.card && s.cardSigned && !s.cap) options.push(q('bTrade','FJBTrade'));
     options.push(q('bLeave','Cafe','leave'));
     return options;
   }
   pages.PatronOneTalk = () => page([], bobTopics());
-  pages.PatronOne = () => v().item === 'card' && v().card && v().chuckFirstDone && v().capOriginKnown && v().cardSigned && !v().cap
+  pages.PatronOne = () => v().item === 'card' && v().card && v().capOriginKnown && v().cardSigned && !v().cap
     ? {redirect:'PatronOneTrade'} : v().item === 'card' && !v().cardSigned
       ? {...page(bob('unsignedCard')),terminal:'end'} : page(lines('wrong'), [q('bLeave','Cafe','leave')]);
   pages.PatronOneTrade = () => pages.FJBTrade();
@@ -215,7 +218,7 @@
   pages.FJBCapRepeat = () => page(bob('capRepeat'), [next('PatronOneTalk')]);
   pages.FJBTrade = () => {
     const s = v();
-    if (!s.card || !s.cardSigned || !s.chuckFirstDone || !s.capOriginKnown || s.cap) return page([],bobTopics());
+    if (!s.card || !s.cardSigned || !s.capOriginKnown || s.cap) return page([],bobTopics());
     const steps = bob('trade');
     steps[9].onEnter = () => {s.card=false;s.cardSigned=false;s.cap=true;s.item='';};
     return {...page(steps),terminal:'end'};

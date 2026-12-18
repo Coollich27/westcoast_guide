@@ -523,11 +523,25 @@ body.scene-mode .passage {
 }
 .scene-message[hidden] { display: none; }
 .scene-speaker { display: block; flex-shrink: 0; color: #f3c28e; font: bold 24px Arial, sans-serif; }
-.scene-choices { grid-area: 2 / 2; display: grid; gap: 8px; max-height: 105px; align-content: start; }
+.scene-choices {
+  grid-area: 2 / 2;
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: 8px;
+  max-height: 105px;
+  align-content: start;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
 .scene-message:has(.scene-speech[hidden]) .scene-choices {
   grid-area: 1 / 2 / 3;
-  max-height: 100%;
+  max-height: 220px;
 }
+.scene-choice-scroll { grid-area: 2 / 3; display: grid; gap: 8px; }
+.scene-message:has(.scene-speech[hidden]) .scene-choice-scroll { grid-area: 1 / 3 / 3; align-self: end; }
+.scene-message .scene-choice-scroll button { width: 48px; height: 46px; font-size: 24px; }
+.scene-choice-scroll[hidden], .scene-choices[hidden] ~ .scene-choice-scroll,
+.scene-choices button[hidden] { display: none; }
 .scene-choices button, .scene-history button, .scene-message .scene-history-toggle {
   width: auto; height: auto; padding: 8px 14px; font: 22px/1.3 Arial, sans-serif;
 }
@@ -564,11 +578,17 @@ body.scene-mode .passage {
 .game-scene[data-scene="EndScreen"] { background: #000; }
 #story ::highlight(westcoast-unprinted) { color: transparent; text-shadow: none; }
 .scene-history {
-  position: absolute; z-index: 40; inset: 12% 18%; overflow: auto; overscroll-behavior: contain;
+  position: absolute; z-index: 40; inset: 12% 18%; display: flex; flex-direction: column; overflow: hidden;
   padding: 28px; color: #fff8ec; background: #251d19; border: 1px solid #b98672;
   font: 24px/1.4 Arial, sans-serif;
 }
-.scene-history button { position: sticky; top: 0; }
+.scene-history ol { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+#story .scene-history button {
+  align-self: flex-end; flex-shrink: 0;
+  color: #fff8ec; background: #493c32; border: 1px solid #b98672; border-radius: 6px;
+  cursor: pointer;
+}
+#story .scene-history button:is(:hover, :focus-visible) { background: #664a38; color: #fff8ec; }
 
 .game-scene.has-dialogue .scene-object,
 .game-scene.has-dialogue .scene-toolbar {
@@ -591,7 +611,15 @@ function writeStoryText(output, step) {
   const target = step.italic ? document.createElement('em') : output;
   for (const [index, part] of step.text.split('\n').entries()) {
     if (index) target.append(document.createElement('br'));
-    target.append(part);
+    for (const fragment of part.split(/(<u>[^<]*<\/u>)/g)) {
+      if (fragment.startsWith('<u>') && fragment.endsWith('</u>')) {
+        const underline = document.createElement('u');
+        underline.textContent = fragment.slice(3, -4);
+        target.append(underline);
+      } else {
+        target.append(fragment);
+      }
+    }
   }
   if (step.italic) output.append(target);
 }
@@ -900,12 +928,20 @@ function scenePassage(name) {
     const choices = document.createElement('div');
     choices.className = 'scene-choices';
     choices.hidden = true;
+    const choiceScroll = document.createElement('div');
+    choiceScroll.className = 'scene-choice-scroll';
+    choiceScroll.hidden = true;
+    const choiceUp = document.createElement('button');
+    choiceUp.type = 'button'; choiceUp.textContent = '▲'; choiceUp.setAttribute('aria-label', 'Предыдущий вариант');
+    const choiceDown = document.createElement('button');
+    choiceDown.type = 'button'; choiceDown.textContent = '▼'; choiceDown.setAttribute('aria-label', 'Следующий вариант');
+    choiceScroll.append(choiceUp, choiceDown);
     const historyToggle = document.createElement('button');
     historyToggle.type = 'button';
     historyToggle.className = 'scene-history-toggle';
     historyToggle.textContent = 'История';
     historyToggle.hidden = true;
-    message.append(back, speech, next, choices, historyToggle);
+    message.append(back, speech, next, choices, choiceScroll, historyToggle);
     const portraits = document.createElement('div');
     portraits.className = 'scene-portraits';
     portraits.hidden = true;
@@ -921,7 +957,7 @@ function scenePassage(name) {
     historyClose.type = 'button';
     historyClose.textContent = 'Закрыть историю';
     const historyLines = document.createElement('ol');
-    history.append(historyClose, historyLines);
+    history.append(historyLines, historyClose);
     stage.append(portraits, history);
     const inventoryButton = root.querySelector('.scene-inventory');
     const helpButton = root.querySelector('.scene-controls');
@@ -997,7 +1033,7 @@ function scenePassage(name) {
     $(document).one(':passageinit', () => printer.finish());
     message.hidden = true;
     let sequence = null, index = 0, hovered = null;
-    let conversation = null, review = null, puzzleOpen = false;
+    let conversation = null, review = null, puzzleOpen = false, choiceOffset = 0;
     const busy = () => transitionBlocked() || menus.blocksGameplay() || puzzleOpen || sequence || conversation || !choices.hidden || !inventory.hidden || !help.hidden;
     const sceneExit = new Set(scene.inspectionExits || []);
     function moveItemCursor(event) {
@@ -1125,6 +1161,7 @@ function scenePassage(name) {
       }
       if (name === 'Кристин' || name === 'Официантка') return v.kristinKnown ? 'Кристин' : 'Официантка';
       if ((name === 'Игорь' || name === 'Посетитель') && conversation?.portrait.endsWith('/mechanic_dialogue.png')) return (v.fjIName || v.mechanicGreeted) ? 'Игорь' : 'Посетитель';
+      if (name === 'Посетитель' && conversation?.portrait.endsWith('/worker_dialogue.png')) return 'Уставший рабочий';
       if (name === 'Мужчина в кепке' && v.fjBobName) return 'Боб';
       return name || (step.italic ? '' : 'Майкл');
     }
@@ -1135,7 +1172,6 @@ function scenePassage(name) {
       if (firstView) {
         sequence.applied.add(i);
         if (step.onEnter) step.onEnter();
-        refreshObjects();
         if (conversation) conversation.history.push({ ...step, speaker: displayedSpeaker(step) });
       }
       printer.finish();
@@ -1231,13 +1267,45 @@ function scenePassage(name) {
       review = null;
       history.hidden = historyToggle.hidden = portraits.hidden = choices.hidden = message.hidden = true;
       choices.replaceChildren();
+      choiceScroll.hidden = true;
       historyLines.replaceChildren();
       message.inert = false;
       back.disabled = true;
       root.classList.remove('has-dialogue', 'has-conversation');
       next.disabled = false;
+      // Apply world changes only once the entire interaction has ended.
       refreshObjects();
     }
+    function showChoiceRows(offset = 0) {
+      const buttons = [...choices.children];
+      choices.style.height = '';
+      for (const button of buttons) button.hidden = false;
+      const gap = parseFloat(getComputedStyle(choices).rowGap);
+      const limit = parseFloat(getComputedStyle(choices).maxHeight);
+      const heights = buttons.map(button => button.offsetHeight);
+      const total = heights.reduce((sum, height) => sum + height, 0) + gap * Math.max(0, buttons.length - 1);
+      choices.style.height = Math.min(total, limit) + 'px';
+      let lastOffset = buttons.length - 1;
+      let lastHeight = heights[lastOffset] || 0;
+      while (lastOffset > 0 && lastHeight + gap + heights[lastOffset - 1] <= limit) {
+        lastHeight += gap + heights[--lastOffset];
+      }
+      choiceOffset = Math.max(0, Math.min(offset, lastOffset));
+      let usedHeight = 0;
+      let exhausted = false;
+      for (let i = 0; i < buttons.length; i++) {
+        const height = heights[i] + (usedHeight ? gap : 0);
+        const visible = !exhausted && i >= choiceOffset && (i === choiceOffset || usedHeight + height <= limit);
+        buttons[i].hidden = !visible;
+        if (visible) usedHeight += height;
+        else if (i >= choiceOffset) exhausted = true;
+      }
+      choiceScroll.hidden = total <= limit;
+      choiceUp.disabled = choiceOffset === 0;
+      choiceDown.disabled = choiceOffset >= lastOffset;
+    }
+    choiceUp.addEventListener('click', () => showChoiceRows(choiceOffset - 1));
+    choiceDown.addEventListener('click', () => showChoiceRows(choiceOffset + 1));
     function openChoices(options, preceding) {
       choices.replaceChildren();
       review = preceding;
@@ -1247,10 +1315,10 @@ function scenePassage(name) {
       message.hidden = false;
       root.classList.add('has-dialogue');
       const state = conversation && State.variables.sceneDialogueUsed?.[conversation.repeatKey];
-      for (const option of options) {
+      for (const [index, option] of options.entries()) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = option.text;
+        button.textContent = options.length > 1 ? `${index + 1}. ${option.text}` : option.text;
         if (state?.includes(option.id)) button.classList.add('is-used');
         button.addEventListener('click', () => {
           if (menus.blocksGameplay() || !history.hidden) return;
@@ -1270,6 +1338,7 @@ function scenePassage(name) {
         });
         choices.append(button);
       }
+      showChoiceRows();
     }
     function playScenePassage(name, previous) {
       if (name === 'Chuck' && !State.variables.item && !State.variables.chuckMet) name = 'ChuckFirst';
@@ -1410,12 +1479,14 @@ function scenePassage(name) {
       else if (!sequence && review) {
         const previous = review;
         const options = [...choices.children];
+        const offset = choiceOffset;
         choices.hidden = true;
         next.disabled = false;
         sequence = { ...previous, onEnd: () => {
           sequence = null;
           choices.replaceChildren(...options);
           choices.hidden = false;
+          showChoiceRows(offset);
           back.disabled = false;
           next.disabled = true;
         } };
@@ -1437,7 +1508,7 @@ function scenePassage(name) {
         return li;
       }));
       history.hidden = false;
-      history.scrollTop = 0;
+      historyLines.scrollTop = 0;
       message.inert = true;
       historyClose.focus();
     });
@@ -1689,7 +1760,7 @@ function scenePassage(name) {
 :: CafeWall
 <<set $wallSeen = true>>
 <<if ! $photo>><<storyText "CafeWall_1">><</if>>
-<<if $chuckMet && ! $photo>><<storyLink "CafeWall_TakePhoto" "TakePhoto" "choice">><</if>>
+<<if ! $photo>><<storyLink "CafeWall_TakePhoto" "TakePhoto" "choice">><</if>>
 <<if $photo>><<storyText "CafeWall_2">><</if>>
 
 <<storyLink "CafeWall_CafeLook" "CafeLook" "choice">>
@@ -1724,7 +1795,7 @@ function scenePassage(name) {
 :: KristinTopics
 
 :: PatronOne
-<<if $item === "card" && $card && ! $cap && $chuckMet && $capOriginKnown>><<goto "PatronOneTrade">><</if>>
+<<if $item === "card" && $card && $cardSigned && ! $cap && $capOriginKnown>><<goto "PatronOneTrade">><</if>>
 <<if $item === "card" && ! ($card && ! $cap && $chuckMet && $capOriginKnown)>><<storyText "PatronOne_1">><</if>>
 <<if ! ($item === "") && ! ($item === "card")>><<storyText "PatronOne_2">><</if>>
 <<if $item !== "">><<storyLink "PatronOne_Cafe" "Cafe" "choice">><</if>>
@@ -1745,7 +1816,7 @@ function scenePassage(name) {
 <<storyLink "PatronOneTopics_PatronOneLocal" "PatronOneLocal" "choice">>
 <<if ! $chuckInfo && ! $chuckMet>><<storyLink "PatronOneTopics_PatronOneChuck" "PatronOneChuck" "choice">><</if>>
 <<storyLink "PatronOneTopics_CapTalk" "CapTalk" "choice">>
-<<if $chuckMet && $capOriginKnown && $card && ! $cap>><<storyLink "PatronOneTopics_PatronOneTrade" "PatronOneTrade" "choice">><</if>>
+<<if $capOriginKnown && $card && $cardSigned && ! $cap>><<storyLink "PatronOneTopics_PatronOneTrade" "PatronOneTrade" "choice">><</if>>
 <<storyLink "PatronOneTopics_Cafe" "Cafe" "leave">>
 
 :: PatronOneLocal
@@ -1834,7 +1905,7 @@ function scenePassage(name) {
 <<if $item === "" && ! $chuckOut && $chuckInfo && $porridge>><<storyText "Container_5">><</if>>
 <<if $item === "" && ! $chuckOut && ! ($chuckInfo && $porridge) && $binSeen>><<storyText "Container_6">><</if>>
 <<if $item === "" && ! $chuckOut && ! ($chuckInfo && $porridge) && ! $binSeen>><<storyText "Container_7">><</if>>
-<<if $chuckOut>><<storyLink "Container_Chuck" "Chuck" "choice">><</if>>
+<<if $chuckOut>><<storyLink "Container_Chuck" "Chuck" "next">><</if>>
 
 <<storyLink "Container_Backyard" "Backyard" "choice">>
 
