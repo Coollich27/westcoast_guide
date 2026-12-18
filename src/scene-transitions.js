@@ -4,7 +4,7 @@
   let fading = false;
 
   function preload(scene) {
-    const paths = [scene?.background, ...(scene?.decorations || []).map(art => art.image),
+    const paths = [scene?.background, scene?.backgrounds?.active, ...(scene?.decorations || []).map(art => art.image),
       ...(scene?.objects || []).map(object => object.image)];
     return Promise.allSettled(paths.filter(Boolean).map(path => {
       if (!assets.has(path)) {

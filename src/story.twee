@@ -205,6 +205,7 @@ body.scene-mode .passage {
   transform-origin: top left;
   overflow: hidden;
   background-size: 100% 100%;
+  image-rendering: pixelated;
 }
 
 .scene-iris-cover {
@@ -246,6 +247,13 @@ body.scene-mode .passage {
 .scene-object.is-hovered img,
 .scene-object:focus-visible img {
   filter: drop-shadow(0 0 5px #fff7cd) drop-shadow(0 0 12px #e4a241a6);
+}
+
+/* These sprites are already visible in the scene background. Show only their contour. */
+.scene-object.is-baked img { opacity: 0; }
+.scene-object.is-baked:is(.is-hovered, :focus-visible) img {
+  opacity: 1;
+  filter: url(#baked-object-glow);
 }
 
 .scene-object[id^="journey-"][id$="-sign"]:is(.is-hovered, :focus-visible) img {
@@ -292,18 +300,20 @@ body.scene-mode .passage {
   font-size: 38px;
 }
 .engine-puzzle-board {
-  width: 600px;
-  height: 450px;
+  width: 480px;
+  height: 480px;
+  margin-inline: auto;
   display: grid;
-  grid-template-columns: 125px 150px 175px 150px;
-  grid-template-rows: 125px 175px 150px;
-  background: url('assets/puzzle/engine-placeholder.svg') center / 100% 100%;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  background: url('assets/puzzle/engine.png') center / 100% 100%;
 }
 .engine-puzzle-slot {
-  border: 2px solid #dfc59099;
+  outline: 1px solid #dfc59099;
+  outline-offset: -1px;
   background: #111822c9;
 }
-.engine-puzzle-slot .engine-puzzle-piece { width: 100%; height: 100%; }
+.engine-puzzle-slot .engine-puzzle-piece { width: 100%; height: 100%; border: 0; }
 .engine-puzzle-pool {
   min-height: 210px;
   margin: 18px 0;
@@ -441,7 +451,7 @@ body.scene-mode .passage {
   font-size: 34px;
 }
 .inventory-cursor {
-  position: absolute; z-index: 41; width: 64px; height: 64px;
+  position: absolute; z-index: 46; width: 64px; height: 64px;
   pointer-events: none; filter: drop-shadow(0 2px 3px #211a17);
 }
 
@@ -527,9 +537,15 @@ body.scene-mode .passage {
 .scene-choices button.is-used { background: #d3cfca; color: #4a4643; }
 .scene-portraits { position: absolute; inset: 0; z-index: 25; pointer-events: none; }
 .scene-portraits[hidden], .scene-choices[hidden], .scene-history[hidden], .scene-history-toggle[hidden] { display: none; }
-.scene-portraits img { position: absolute; bottom: 80px; width: 460px; filter: brightness(.72); }
-.scene-portraits img:first-child { left: 36px; }
-.scene-portraits img:last-child { right: 36px; }
+.scene-portraits img {
+  position: absolute;
+  bottom: 0;
+  height: 940px;
+  width: auto;
+  filter: brightness(.72);
+}
+.scene-portraits img:first-child { left: -64px; }
+.scene-portraits img:last-child { right: -64px; }
 .scene-portraits img.is-speaking { filter: none; }
 .scene-world { position: absolute; inset: 0; background-size: 100% 100%; }
 .scene-decoration { position: absolute; pointer-events: none; }
@@ -638,49 +654,44 @@ function roadMotorcycle(v) {
 
 window.WestcoastScenes = {
   Road: {
-    background: 'assets/road/background.svg',
+    background: 'assets/road/background_road.png',
     inspectionExits: ['Road'],
     objects: [
-      { id: 'road-building', name: () => label("RoadObject_building_1"), image: 'assets/road/building.svg', x: 550, y: 145, width: 1110, height: 655, hitPolygon: [[0,.19],[.12,0],[.88,0],[1,.19],[1,1],[0,1]], action: { type: 'inspect', passage: 'Building' } },
-      { id: 'road-motorcycle', name: () => label("RoadObject_motorcycle_1"), image: 'assets/road/motorcycle.svg', x: 115, y: 665, width: 610, height: 325, hitPolygon: [[.04,.8],[.08,.48],[.3,.24],[.48,.2],[.52,.05],[.7,.05],[.8,.26],[.95,.5],[.98,.8],[.85,1],[.73,1],[.65,.8],[.35,.8],[.27,1],[.1,1]], action: { type: 'sequence', run: roadMotorcycle } },
-      { id: 'road-bin', name: () => label("RoadObject_bin_1"), image: 'assets/road/bin.svg', x: 1500, y: 710, width: 190, height: 205, hitPolygon: [[.06,.1],[.94,.1],[.94,.24],[.84,.24],[.78,.98],[.22,.98],[.16,.24],[.06,.24]], action: { type: 'inspect', passage: 'StreetBin' } },
-      { id: 'road-sign', name: () => label("RoadObject_sign_1"), image: 'assets/road/sign.svg', x: 860, y: 105, width: 470, height: 175, hitPolygon: [[.06,.1],[.94,.1],[.94,.86],[.06,.86]], action: { type: 'inspect', passage: 'Sign' } },
-      { id: 'road-door', name: () => label("RoadObject_door_1"), image: 'assets/road/door.svg', x: 1195, y: 390, width: 280, height: 420, hitPolygon: [[.05,0],[.95,0],[.95,1],[.05,1]], action: { type: 'travel', passage: 'Cafe' } },
-      { id: 'road-backyard', name: () => label("RoadObject_backyard_1"), image: 'assets/road/backyard.svg', x: 1680, y: 380, width: 190, height: 390, hitPolygon: [[.15,.05],[.86,.05],[.86,.95],[.15,.95]], action: { type: 'travel', passage: 'Backyard' } }
+      { id: 'road-building', name: () => label("RoadObject_building_1"), image: 'assets/road/building.png', x: 177, y: 102, width: 1333, height: 693, baked: true, action: { type: 'inspect', passage: 'Building' } },
+      { id: 'road-motorcycle', name: () => label("RoadObject_motorcycle_1"), image: 'assets/road/motorcycle.png', x: 209, y: 590, width: 560, height: 467, baked: true, action: { type: 'sequence', run: roadMotorcycle } },
+      { id: 'road-bin', name: () => label("RoadObject_bin_1"), image: 'assets/road/bin.png', x: 1010, y: 608, width: 131, height: 201, baked: true, action: { type: 'inspect', passage: 'StreetBin' } },
+      { id: 'road-sign', name: () => label("RoadObject_sign_1"), image: 'assets/road/sign.png', x: 237, y: -99, width: 1014.552, height: 368.928, baked: true, action: { type: 'inspect', passage: 'Sign' } },
+      { id: 'road-door', name: () => label("RoadObject_door_1"), image: 'assets/road/door.png', x: 1135, y: 340, width: 237, height: 451, baked: true, action: { type: 'travel', passage: 'Cafe' } },
+      { id: 'road-backyard', name: () => label("RoadObject_backyard_1"), image: 'assets/road/backyard.png', x: 1578, y: 472, width: 226, height: 321, baked: true, action: { type: 'travel', passage: 'Backyard' } }
     ]
   },
   Cafe: {
-    background: 'assets/cafe/background.svg',
+    background: 'assets/cafe/background_cafe.png',
+    backgrounds: { flag: 'cap', active: 'assets/cafe/backgorund_cafe_nobob.png' },
     inspectionExits: ['Cafe', 'CafeLook', 'CafeTalk'],
-    decorations: [
-      { image: 'assets/cafe/table.svg', x: 720, y: 650, width: 400, height: 180 },
-      { image: 'assets/cafe/photos.svg', x: 387, y: 155, width: 385, height: 205 }
-    ],
     objects: [
-      cafeObject('interior', () => label("CafeObject_interior_1"), 'inspect', 'CafeInterior', 85, 180, 236, 195, 'decor'),
-      cafeObject('wall', () => label("CafeObject_wall_1"), 'inspect', 'CafeWallIntro', 387, 155, 385, 205, 'photos', v => !v.photo),
-      cafeObject('menu', () => label("CafeObject_menu_1"), 'inspect', 'CafeMenuSign', 1125, 135, 340, 170, 'menu'),
-      cafeObject('backyard', () => label("RoadObject_backyard_1"), 'travel', 'Backyard', 820, 240, 216, 386, 'backyard-door'),
-      cafeObject('exit', () => label("CafeObject_exit_1"), 'travel', 'Road', 1605, 315, 238, 480, 'door'),
-      cafeObject('bobby', v => v.patronOneGreeted ? label("CafeObject_bobby_1") : label("CafeObject_bobby_2"), 'npc', 'PatronOneTalk', 335, 495, 200, 300, 'bobby', v => !v.cap, 'PatronOne'),
-      cafeObject('tired', () => label("CafeObject_tired_1"), 'npc', 'PatronTwoTalk', 595, 430, 180, 260, 'tired', null, 'PatronTwo'),
-      cafeObject('mechanic', v => (v.fjIName || v.mechanicGreeted) ? label("CafeObject_mechanic_1") : label("CafeObject_mechanic_2"), 'npc', 'MechanicTalk', 1145, 380, 185, 280, 'mechanic', null, 'Mechanic'),
-      cafeObject('kristin', v => v.kristinKnown ? label("CafeObject_kristin_1") : label("CafeObject_kristin_2"), 'npc', 'KristinTalk', 1390, 420, 190, 335, 'kristin', null, 'Kristin')
+      cafeObject('interior', () => label("CafeObject_interior_1"), 'inspect', 'CafeInterior', 816, 131, 468, 406, 'decor.png'),
+      cafeObject('wall', () => label("CafeObject_wall_1"), 'inspect', 'CafeWallIntro', 1717, 121, 196, 653, 'photos.png', v => !v.photo),
+      cafeObject('menu', () => label("CafeObject_menu_1"), 'inspect', 'CafeMenuSign', 61, 48, 658, 281, 'menu.png'),
+      cafeObject('backyard', () => label("RoadObject_backyard_1"), 'travel', 'Backyard', 1355, 277, 325, 653, 'backyard-door.png'),
+      cafeObject('exit', () => label("CafeObject_exit_1"), 'travel', 'Road', 1418, 6, 222, 239, 'exit.png'),
+      cafeObject('bobby', v => v.patronOneGreeted ? label("CafeObject_bobby_1") : label("CafeObject_bobby_2"), 'npc', 'PatronOneTalk', 1019, 428, 335, 567, 'bob_clickable.png', v => !v.cap, 'PatronOne'),
+      cafeObject('tired', () => label("CafeObject_tired_1"), 'npc', 'PatronTwoTalk', 11, 441, 246, 549, 'worker_clickable.png.png', null, 'PatronTwo'),
+      cafeObject('mechanic', v => (v.fjIName || v.mechanicGreeted) ? label("CafeObject_mechanic_1") : label("CafeObject_mechanic_2"), 'npc', 'MechanicTalk', 613, 444, 323, 542, 'mechanic_clickable.png.png', null, 'Mechanic'),
+      cafeObject('kristin', v => v.kristinKnown ? label("CafeObject_kristin_1") : label("CafeObject_kristin_2"), 'npc', 'KristinTalk', 270, 366, 258, 293, 'kristin_clickable.png.png', null, 'Kristin')
     ]
   },
   Backyard: {
-    background: 'assets/backyard/background.svg',
+    background: 'assets/backyard/background_backyard_no_chuck.png',
+    backgrounds: { flag: 'chuckOut', active: 'assets/backyard/backgorund_backyard.png' },
     inspectionExits: ['Backyard'],
     sequenceExits: ['Road'],
-    decorations: [
-      { image: 'assets/backyard/container.svg', x: 616, y: 400, width: 565, height: 420 }
-    ],
     objects: [
-      sceneObject('backyard', 'trash', () => label("BackyardObject_trash_1"), 'inspect', 'TrashPile', 148, 625, 440, 265, 'trash'),
-      sceneObject('backyard', 'container', () => label("BackyardObject_container_1"), 'inspect', 'Container', 616, 400, 565, 420, 'container', v => !v.chuckOut),
-      sceneObject('backyard', 'chuck', () => label("BackyardObject_chuck_1"), 'npc', v => v.chuckMet ? 'Chuck' : 'ChuckFirst', 1235, 470, 240, 430, 'chuck', v => v.chuckOut, 'Chuck'),
-      sceneObject('backyard', 'road', () => label("BackyardObject_road_1"), 'travel', 'Road', 25, 300, 235, 280, 'road-exit'),
-      sceneObject('backyard', 'cafe', () => label("BackyardObject_cafe_1"), 'travel', 'Cafe', 1585, 300, 275, 500, 'cafe-door')
+      sceneObject('backyard', 'trash', () => label("BackyardObject_trash_1"), 'inspect', 'TrashPile', 905, 612, 481, 244, 'trash.png'),
+      sceneObject('backyard', 'container', () => label("BackyardObject_container_1"), 'inspect', 'Container', 1404, 463, 500, 410, 'container.png', v => !v.chuckOut),
+      sceneObject('backyard', 'chuck', () => label("BackyardObject_chuck_1"), 'npc', v => v.chuckMet ? 'Chuck' : 'ChuckFirst', 1437, 568, 336, 364, 'chuck_clickable.png', v => v.chuckOut, 'Chuck'),
+      sceneObject('backyard', 'road', () => label("BackyardObject_road_1"), 'travel', 'Road', 72, 473, 221, 348, 'road-exit.png'),
+      sceneObject('backyard', 'cafe', () => label("BackyardObject_cafe_1"), 'travel', 'Cafe', 618, 345, 265, 488, 'cafe-door.png')
     ]
   },
   MainMenu: {},
@@ -704,14 +715,14 @@ window.WestcoastScenes = {
   JourneyBeach: journeyScene('04_beach', { x: 813.7, y: 23.3, width: 772.6, height: 266.4 }, 'CharlesHouse',
     [[.06,.082],[.94,.082],[.97,.145],[.97,.85],[.94,.914],[.06,.914],[.03,.85],[.03,.145]]),
   CharlesHouse: {
-    background: 'assets/charles-house/background-placeholder.svg',
+    background: 'assets/charles-house/background_house.png',
     objects: [{ id: 'charles-house-bell', name: 'Позвонить в звонок',
       image: 'assets/charles-house/bell-placeholder.svg', x: 867, y: 465, width: 186, height: 150,
       visible: v => v.houseBell === 1 || v.houseBell === 3,
       action: { type: 'house-bell' } }]
   },
-  Finale: { background: 'assets/road/background.svg', entry: 'FinaleLines', nextScene: 'Epilogue' },
-  Epilogue: { background: 'assets/story/epilogue.svg', entry: 'EpilogueText', nextScene: 'EndScreen' },
+  Finale: { background: 'assets/road/background_road.png', entry: 'FinaleLines', nextScene: 'Epilogue' },
+  Epilogue: { background: 'assets/story/epilogue.png', entry: 'EpilogueText', nextScene: 'EndScreen' },
   EndScreen: {}
 };
 window.WestcoastScenes.Finale.objects = window.WestcoastScenes.Road.objects;
@@ -734,17 +745,17 @@ function journeyScene(folder, bounds, passage, hitPolygon =
 }
 
 function sceneObject(area, id, name, type, passage, x, y, width, height, image, visible, itemPassage) {
-  return { id: `${area}-${id}`, name, x, y, width, height, image: `assets/${area}/${image}.svg`, visible, action: { type, passage, itemPassage } };
+  return { id: `${area}-${id}`, name, x, y, width, height, image: `assets/${area}/${image}`, baked: true, visible, action: { type, passage, itemPassage } };
 }
 
 function cafeObject(...args) { return sceneObject('cafe', ...args); }
 
 function dialogue(portrait, topics, repeatKey, end = 'Cafe') {
-  return { playerPortrait: 'assets/dialogue/michael.svg', portrait: `assets/dialogue/${portrait}.svg`, topics, repeatKey, end };
+  return { playerPortrait: 'assets/dialogue/michael_dialogue.png', portrait: `assets/dialogue/${portrait === "bobby" ? "bob_cap" : portrait === "tired" ? "worker" : portrait}_dialogue.png`, topics, repeatKey, end };
 }
 const sceneConversations = {
   BackyardLocked: dialogue('kristin'),
-  HouseTopics: { playerPortrait: 'assets/dialogue/michael.svg', portrait: 'assets/charles-house/couple-placeholder.svg', end: 'CharlesHouse' },
+  HouseTopics: { playerPortrait: 'assets/dialogue/michael_dialogue.png', portrait: 'assets/charles-house/couple_dialogue.png', end: 'CharlesHouse' },
   KristinTalk: dialogue('kristin', 'KristinTopics', 'kristin', 'CafeTalk'),
   PatronOneTalk: dialogue('bobby', 'PatronOneTopics', 'bobby'),
   PatronOneTrade: dialogue('bobby'),
@@ -771,7 +782,7 @@ const inventoryItems = {
   tool: ["Item_tool", "InspectTool"],
   clue: ["Item_clue", "InspectClue"]
 };
-const itemImage = id => `assets/items/${id === "fjEmptyWallet" ? "wallet" : id === "card" && State.variables.cardSigned ? "signed-card" : id}.svg`;
+const itemImage = id => `assets/items/${id === "fjEmptyWallet" ? "wallet" : id === "card" && State.variables.cardSigned ? "signed-card" : id}.png`;
 
 // Evaluate each reached passage once. Screen boundaries come from the compiled Markdown.
 function scenePassage(name) {
@@ -811,8 +822,20 @@ function scenePassage(name) {
     root.prepend(stage);
     const world = document.createElement('div');
     world.className = 'scene-world';
-    if (scene.background) world.style.backgroundImage = `url("${scene.background}")`;
     stage.append(world);
+    if (scene.objects?.some(object => object.baked)) {
+      const filters = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      filters.setAttribute('width', '0');
+      filters.setAttribute('height', '0');
+      filters.setAttribute('aria-hidden', 'true');
+      filters.style.position = 'absolute';
+      filters.innerHTML = '<defs><filter id="baked-object-glow" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">' +
+        '<feMorphology in="SourceAlpha" operator="dilate" radius="4" result="expanded"/>' +
+        '<feGaussianBlur in="expanded" stdDeviation="3" result="soft"/>' +
+        '<feFlood flood-color="#fff7cd"/><feComposite in2="soft" operator="in"/>' +
+        '<feComposite in2="SourceAlpha" operator="out"/></filter></defs>';
+      stage.append(filters);
+    }
     for (const art of scene.decorations || []) {
       const decoration = document.createElement('img');
       decoration.className = 'scene-decoration';
@@ -830,6 +853,7 @@ function scenePassage(name) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'scene-object';
+      if (o.baked) button.classList.add('is-baked');
       if (o.action.type === 'house-bell') button.classList.add('house-bell');
       if (o.action.type === 'npc') button.classList.add('is-npc');
       button.id = o.id;
@@ -845,7 +869,9 @@ function scenePassage(name) {
         button.append(caption);
       }
       world.append(button);
-      const entry = { ...o, button, img, available: o.enabled, enabled: !o.enabled || o.enabled(State.variables) };
+      const mask = window.WestcoastAssetMasks?.[o.image];
+      const entry = { ...o, button, img, mask: mask && { width: mask[0], height: mask[1], bits: atob(mask[2]) },
+        available: o.enabled, enabled: !o.enabled || o.enabled(State.variables) };
       if (!entry.enabled) button.classList.add('is-disabled');
       button.addEventListener('keydown', ev => {
         if ((ev.key === 'Enter' || ev.key === ' ') && entry.enabled && !busy()) {
@@ -931,10 +957,12 @@ function scenePassage(name) {
     const helpList = document.createElement('ul');
     for (const instruction of [
       'ЛКМ по объекту или NPC — взаимодействие.',
-      'ЛКМ по предмету в инвентаре — выбор предмета для применения.',
-      'ПКМ по предмету в инвентаре — осмотр.',
+      'ЛКМ по предмету в инвентаре — взять предмет в руки.',
+      'ЛКМ по другому предмету с предметом в руках — попытка совмещения.',
+      'ЛКМ вне окна инвентаря — закрыть инвентарь, сохранив предмет в руках.',
+      'ПКМ по предмету в инвентаре при пустых руках — осмотр.',
       'ЛКМ по объекту с выбранным предметом — применение предмета.',
-      'ПКМ или Esc — отмена применения предмета.',
+      'ПКМ или Esc с предметом в руках — сброс выбора.',
       'Пробел — следующая реплика.',
       'ЛКМ за пределами диалогового окна — следующая реплика.',
       'Стрелки диалогового окна — переключение реплик.',
@@ -954,6 +982,7 @@ function scenePassage(name) {
     stage.append(inventory, help, cursor);
     const menus = window.WestcoastMenus.mount(root, stage);
     const transitions = window.WestcoastTransitions;
+    if (scene.backgrounds) transitions.preload(scene);
     const iris = scene.iris && transitions.irisIn(stage, scene.iris, W, H);
     const transitionBlocked = () => transitions.isFading() || iris?.blocksGameplay();
     $(document).one(':passageinit', () => iris?.dispose());
@@ -982,6 +1011,33 @@ function scenePassage(name) {
       root.classList.remove('has-selected-item');
       tooltip.hidden = !hovered || Boolean(busy());
     }
+    function selectItem(id, event) {
+      State.variables.item = id;
+      root.classList.add('has-selected-item');
+      cursor.src = itemImage(id);
+      moveItemCursor(event);
+      cursor.hidden = false;
+    }
+    function combineItems(source, target) {
+      const v = State.variables;
+      if (!Object.hasOwn(inventoryItems, source) || !v[source] || !v[target] || source === target) return;
+      cancelItem();
+      const pair = [source, target];
+      if (pair.includes('marker') && pair.includes('card') && !v.cardSigned) {
+        v.cardSigned = true;
+        const cardCell = grid.querySelector('[data-item="card"]');
+        const cardCaption = cardCell.querySelector('span');
+        cardCaption.textContent = label('Item_signedCard');
+        cardCell.setAttribute('aria-label', cardCaption.textContent);
+        cardCell.querySelector('img').src = itemImage('card');
+        return;
+      }
+      closeInventory(false);
+      start({
+        steps: storySteps(pair.includes('marker') && pair.includes('map') ? 'MarkerMap' : 'CombineInvalid'),
+        onEnd: () => { endInteraction(); openInventory(); }
+      });
+    }
     function closeInventory(restoreFocus = true) {
       inventory.hidden = true;
       root.classList.remove('has-inventory');
@@ -989,7 +1045,7 @@ function scenePassage(name) {
     }
     function openInventory() {
       if (busy() || !inventoryButton) return;
-      cancelItem();
+      if (!State.variables[State.variables.item]) cancelItem();
       grid.replaceChildren();
       for (const [id, [labelId, inspect]] of Object.entries(inventoryItems)) {
         if (!State.variables[id]) continue;
@@ -1006,44 +1062,24 @@ function scenePassage(name) {
         const caption = document.createElement('span');
         caption.textContent = captionText;
         cell.append(img, caption);
-        cell.draggable = id === 'marker';
+        cell.draggable = true;
         cell.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', id));
-        if (id === 'map') {
-          cell.addEventListener('dragover', event => {
-            if (event.dataTransfer.types.includes('text/plain')) event.preventDefault();
-          });
-          cell.addEventListener('drop', event => {
-            event.preventDefault();
-            if (event.dataTransfer.getData('text/plain') !== 'marker' || !State.variables.marker) return;
-            closeInventory(false);
-            start({ steps: storySteps('MarkerMap'), onEnd: () => { endInteraction(); openInventory(); } });
-          });
-        }
-        if (id === 'card') {
-          cell.addEventListener('dragover', event => {
-            if (event.dataTransfer.types.includes('text/plain')) event.preventDefault();
-          });
-          cell.addEventListener('drop', event => {
-            event.preventDefault();
-            if (event.dataTransfer.getData('text/plain') !== 'marker' || !State.variables.marker || State.variables.cardSigned) return;
-            State.variables.cardSigned = true;
-            caption.textContent = label('Item_signedCard');
-            cell.setAttribute('aria-label', caption.textContent);
-            img.src = itemImage('card');
-          });
-        }
+        cell.addEventListener('dragover', event => {
+          if (event.dataTransfer.types.includes('text/plain')) event.preventDefault();
+        });
+        cell.addEventListener('drop', event => {
+          event.preventDefault();
+          combineItems(event.dataTransfer.getData('text/plain'), id);
+        });
         grid.append(cell);
         cell.addEventListener('click', event => {
-          closeInventory(false);
-          State.variables.item = id;
-          root.classList.add('has-selected-item');
-          cursor.src = itemImage(id);
-          moveItemCursor(event);
-          cursor.hidden = false;
+          if (State.variables.item) combineItems(State.variables.item, id);
+          else selectItem(id, event);
         });
         cell.addEventListener('contextmenu', event => {
           event.preventDefault();
           event.stopPropagation();
+          if (State.variables.item) { cancelItem(); return; }
           closeInventory(false);
           const inspectId = id === 'card' && State.variables.cardSigned ? 'InspectSignedCard' :
             id === 'photo' && (State.variables.noteRead || State.variables.capUsed || State.variables.photoUsed) ? 'InspectPhotoDated' :
@@ -1060,6 +1096,11 @@ function scenePassage(name) {
     }
     inventoryButton?.addEventListener('click', openInventory);
     inventoryClose.addEventListener('click', () => closeInventory());
+    inventory.addEventListener('click', event => {
+      if (event.target !== inventory) return;
+      event.stopPropagation();
+      closeInventory();
+    });
     function closeHelp() {
       help.hidden = true;
       root.classList.remove('has-controls-help');
@@ -1083,7 +1124,7 @@ function scenePassage(name) {
         if (name === 'Девушка' || name === 'Мэг') return v.fjMegKnown ? 'Мэг' : 'Девушка';
       }
       if (name === 'Кристин' || name === 'Официантка') return v.kristinKnown ? 'Кристин' : 'Официантка';
-      if ((name === 'Игорь' || name === 'Посетитель') && conversation?.portrait.endsWith('/mechanic.svg')) return (v.fjIName || v.mechanicGreeted) ? 'Игорь' : 'Посетитель';
+      if ((name === 'Игорь' || name === 'Посетитель') && conversation?.portrait.endsWith('/mechanic_dialogue.png')) return (v.fjIName || v.mechanicGreeted) ? 'Игорь' : 'Посетитель';
       if (name === 'Мужчина в кепке' && v.fjBobName) return 'Боб';
       return name || (step.italic ? '' : 'Майкл');
     }
@@ -1094,6 +1135,7 @@ function scenePassage(name) {
       if (firstView) {
         sequence.applied.add(i);
         if (step.onEnter) step.onEnter();
+        refreshObjects();
         if (conversation) conversation.history.push({ ...step, speaker: displayedSpeaker(step) });
       }
       printer.finish();
@@ -1105,6 +1147,7 @@ function scenePassage(name) {
       line.scrollTop = 0;
       const voice = displayedSpeaker(step);
       speaker.textContent = voice;
+      if (conversation) refreshPortrait();
       michael.classList.toggle('is-speaking', voice === 'Майкл');
       partner.classList.toggle('is-speaking', Boolean(voice && voice !== 'Майкл'));
       back.disabled = i === 0;
@@ -1122,12 +1165,23 @@ function scenePassage(name) {
       show(0);
     }
     function refreshObjects() {
+      const background = scene.backgrounds && State.variables[scene.backgrounds.flag]
+        ? scene.backgrounds.active : scene.background;
+      if (background && world.dataset.background !== background) {
+        world.dataset.background = background;
+        world.style.backgroundImage = `url("${background}")`;
+      }
       for (const o of objects) {
         o.button.hidden = Boolean(o.visible && !o.visible(State.variables));
         o.enabled = !o.button.hidden && (!o.available || o.available(State.variables));
         o.button.classList.toggle('is-disabled', !o.enabled);
         if (typeof o.name === 'function') o.button.setAttribute('aria-label', o.name(State.variables));
       }
+    }
+    function refreshPortrait() {
+      const path = conversation.portrait === 'assets/dialogue/bob_cap_dialogue.png' && State.variables.cap
+        ? 'assets/dialogue/bob_nocap_dialogue.png' : conversation.portrait;
+      if (partner.getAttribute('src') !== path) partner.src = path;
     }
     refreshObjects();
     if (root.dataset.scene === 'CharlesHouse') {
@@ -1229,7 +1283,7 @@ function scenePassage(name) {
         clearSpeech();
         conversation = { ...config, history: [] };
         michael.src = config.playerPortrait;
-        partner.src = config.portrait;
+        refreshPortrait();
         portraits.hidden = historyToggle.hidden = false;
         root.classList.add('has-conversation');
       }
@@ -1402,8 +1456,8 @@ function scenePassage(name) {
         if (ev.repeat || menus.escape()) return;
         if (!history.hidden) historyClose.click();
         else if (!help.hidden) closeHelp();
-        else if (!inventory.hidden) closeInventory();
         else if (State.variables.item) cancelItem();
+        else if (!inventory.hidden) closeInventory();
         else menus.pause();
         return;
       }
@@ -1453,7 +1507,11 @@ function scenePassage(name) {
         if (o.button.hidden) continue;
         if (u < 0 || u > 1 || v < 0 || v > 1) continue;
         if (o.hitPolygon && !inside(o.hitPolygon, u, v)) continue;
-        if (o.img.complete && o.img.naturalWidth && o.alphaReadable !== false) {
+        if (o.mask) {
+          const pixel = Math.min(o.mask.height - 1, Math.floor(v * o.mask.height)) * o.mask.width +
+            Math.min(o.mask.width - 1, Math.floor(u * o.mask.width));
+          if (!(o.mask.bits.charCodeAt(pixel >> 3) & (1 << (pixel & 7)))) continue;
+        } else if (o.img.complete && o.img.naturalWidth && o.alphaReadable !== false) {
           try {
             if (!o.alphaCanvas) {
               o.alphaCanvas = document.createElement('canvas');

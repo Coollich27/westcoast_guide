@@ -1,7 +1,5 @@
 (() => {
   const count = 12;
-  const widths = [5, 6, 7, 6];
-  const heights = [5, 7, 6];
 
   function open(stage, state, onComplete, onClose, blocked) {
     const placed = new Set(state.puzzlePlaced || []);
@@ -32,9 +30,9 @@
       tile.className = 'engine-puzzle-piece';
       tile.draggable = true;
       tile.dataset.piece = index;
-      tile.style.backgroundImage = `url("assets/puzzle/piece-${String(index + 1).padStart(2, '0')}.svg")`;
-      tile.style.setProperty('--piece-width', `${Math.round(widths[index % 4] * 100 / 7)}px`);
-      tile.style.setProperty('--piece-height', `${Math.round(heights[Math.floor(index / 4)] * 100 / 7)}px`);
+      tile.style.backgroundImage = `url("assets/puzzle/piece-${String(index + 1).padStart(2, '0')}.png")`;
+      tile.style.setProperty('--piece-width', '75px');
+      tile.style.setProperty('--piece-height', '100px');
       tile.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', String(index)));
       return tile;
     }

@@ -36,6 +36,40 @@ try {
         [IO.File]::AppendAllText($menuFile, "`nwindow.WestcoastMenuLogo = 'data:image/png;base64,$logo';")
     }
 
+    # Store alpha hit masks for the new scene sprites so local file URLs work too.
+    # Browsers may forbid canvas pixel reads from images loaded via file://.
+    Add-Type -AssemblyName System.Drawing
+    if (-not ('WestcoastHitMask' -as [type])) {
+        Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
+using System;
+using System.Drawing;
+public static class WestcoastHitMask {
+    public static object[] Read(string path) {
+        using (var bitmap = new Bitmap(path)) {
+            int width = bitmap.Width, height = bitmap.Height;
+            byte[] bits = new byte[(width * height + 7) / 8];
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    if (bitmap.GetPixel(x, y).A < 24) continue;
+                    int i = y * width + x;
+                    bits[i / 8] |= (byte)(1 << (i % 8));
+                }
+            }
+            return new object[] { width, height, Convert.ToBase64String(bits) };
+        }
+    }
+}
+'@
+    }
+    $masks = @{}
+    foreach ($area in @('road', 'cafe', 'backyard')) {
+        foreach ($file in Get-ChildItem -LiteralPath (Join-Path $projectDir "assets/$area") -Filter '*.png' -File) {
+            if ($file.Name -match '^backg(?:round|orund)_') { continue }
+            $masks["assets/$area/$($file.Name)"] = [WestcoastHitMask]::Read($file.FullName)
+        }
+    }
+    [IO.File]::AppendAllText($menuFile, "`nwindow.WestcoastAssetMasks = " + ($masks | ConvertTo-Json -Compress) + ";")
+
     & $tweego --format=sugarcube-2 --output=$candidate $sourceDir $dataFile $menuFile
     if ($LASTEXITCODE -ne 0) {
         throw "Tweego compilation failed with exit code $LASTEXITCODE"
