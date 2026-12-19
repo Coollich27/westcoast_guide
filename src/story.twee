@@ -1000,7 +1000,7 @@ function scenePassage(name) {
       'ЛКМ по объекту с выбранным предметом — применение предмета.',
       'ПКМ или Esc с предметом в руках — сброс выбора.',
       'Пробел — следующая реплика.',
-      'ЛКМ за пределами диалогового окна — следующая реплика.',
+      'ЛКМ по тексту диалога или вне окна — дописать реплику или перейти к следующей.',
       'Стрелки диалогового окна — переключение реплик.',
       'Esc — закрытие открытого окна или открытие меню паузы.'
     ]) {
@@ -1627,6 +1627,10 @@ function scenePassage(name) {
     });
     stage.addEventListener('click', ev => {
       if (transitionBlocked() || menus.blocksGameplay() || ev.target.closest('.menu-overlay')) return;
+      if (message.contains(ev.target)) {
+        if (!ev.target.closest('button')) forward();
+        return;
+      }
       if (ev.target.closest('.scene-overlay, .scene-history, .inventory-overlay')) return;
       if (busy()) { forward(); return; }
       const hit = pick(ev);
