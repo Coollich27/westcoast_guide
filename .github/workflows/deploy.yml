@@ -1,0 +1,50 @@
+name: Build and publish to itch.io
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: westcoast-guide-html5
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Tweego, SugarCube and Butler
+        run: |
+          $tools = & .\tools\install-ci.ps1 -Destination (Join-Path $env:RUNNER_TEMP 'westcoast-tools')
+          "TWEEGO_PATH=$($tools.Tweego)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "BUTLER_PATH=$($tools.Butler)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Build game
+        run: .\build.ps1
+
+      - name: Validate resources and prepare HTML5 package
+        run: python -X utf8 tools/package_game.py (Join-Path $env:RUNNER_TEMP 'westcoast-html5')
+
+      - name: Publish to itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          if (-not $env:BUTLER_API_KEY) { throw 'GitHub Secret BUTLER_API_KEY is missing.' }
+          & $env:BUTLER_PATH push (Join-Path $env:RUNNER_TEMP 'westcoast-html5') coollich/westcoastguide:html5 --userversion $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw "Butler push failed ($LASTEXITCODE)." }

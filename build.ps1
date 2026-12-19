@@ -1,14 +1,27 @@
+param(
+    [string]$TweegoPath = $env:TWEEGO_PATH
+)
+
 $ErrorActionPreference = 'Stop'
 
 $projectDir = $PSScriptRoot
-$tweego = 'C:\tweego-2.1.1-windows-x64\tweego.exe'
+if (-not $TweegoPath) {
+    $command = Get-Command tweego -CommandType Application -ErrorAction SilentlyContinue
+    if ($command) {
+        $TweegoPath = $command.Source
+    } elseif ($env:SystemDrive) {
+        # Backwards compatibility with the existing local installation.
+        $TweegoPath = Join-Path "$($env:SystemDrive)\" 'tweego-2.1.1-windows-x64\tweego.exe'
+    }
+}
+$tweego = $TweegoPath
 $sourceDir = Join-Path $projectDir 'src'
 $narrativeDir = Join-Path $projectDir 'narrative'
 $compiler = Join-Path $projectDir 'tools/compile_narrative.py'
 $outputFile = Join-Path $projectDir 'game.html'
 
-if (-not (Test-Path -LiteralPath $tweego -PathType Leaf)) {
-    throw "Tweego compiler not found: $tweego"
+if (-not $tweego -or -not (Test-Path -LiteralPath $tweego -PathType Leaf)) {
+    throw "Tweego compiler not found. Set TWEEGO_PATH or pass -TweegoPath."
 }
 
 $buildId = [Guid]::NewGuid().ToString('N')
