@@ -683,6 +683,11 @@ function roadMotorcycle(v) {
 window.WestcoastScenes = {
   Road: {
     background: 'assets/road/background_road.png',
+    music: 'assets/audio/music/road_music/gas.wav',
+    ambient: [
+      { path: 'assets/audio/sound/road_sound/seagulls.wav', min: 15, max: 25 },
+      { path: 'assets/audio/sound/road_sound/car.wav', min: 10, max: 20 }
+    ],
     inspectionExits: ['Road'],
     objects: [
       { id: 'road-building', name: () => label("RoadObject_building_1"), image: 'assets/road/building.png', x: 177, y: 102, width: 1333, height: 693, baked: true, action: { type: 'inspect', passage: 'Building' } },
@@ -712,6 +717,10 @@ window.WestcoastScenes = {
   },
   Backyard: {
     background: 'assets/backyard/background_backyard_no_chuck.png',
+    music: 'assets/audio/music/backyard_music/backyard.wav',
+    ambient: [
+      { path: 'assets/audio/sound/backyard_sound/seagulls.wav', min: 15, max: 25 }
+    ],
     backgrounds: { flag: 'chuckOut', active: 'assets/backyard/backgorund_backyard.png' },
     inspectionExits: ['Backyard'],
     sequenceExits: ['Road'],
@@ -726,6 +735,7 @@ window.WestcoastScenes = {
   MainMenu: { music: 'assets/audio/music/menu_music/menu.mp3' },
   Start: {
     background: 'assets/start/background.png',
+    music: 'assets/audio/music/start_music/gas.wav',
     iris: { x: 1470, y: 751.5, radius: 315, duration: 1750 },
     objects: [{
       id: 'start-motorcycle',
@@ -756,11 +766,19 @@ window.WestcoastScenes = {
     music: 'assets/audio/music/epilogue_music/chuck_Last.mp3',
     musicSpeaker: 'Чак'
   },
-  Epilogue: { background: 'assets/story/epilogue.png', entry: 'EpilogueText', nextScene: 'EndScreen' },
+  Epilogue: {
+    background: 'assets/story/epilogue.png', entry: 'EpilogueText', nextScene: 'EndScreen',
+    music: 'assets/audio/music/epilogue_music/epilogue.mp3'
+  },
   EndScreen: {}
 };
 window.WestcoastScenes.Finale.objects = window.WestcoastScenes.Road.objects;
+window.WestcoastScenes.Finale.ambient = window.WestcoastScenes.Road.ambient;
 window.WestcoastScenes.JourneyBeach.objects[0].action.fade = { out: 600, black: 100, in: 1500 };
+window.WestcoastScenes.JourneyHighway.music = 'assets/audio/music/journey_music/coast.wav';
+window.WestcoastScenes.JourneyTown.music = 'assets/audio/music/journey_music/town.wav';
+window.WestcoastScenes.JourneyForest.music = 'assets/audio/music/journey_music/wood.mp3';
+window.WestcoastScenes.JourneyBeach.music = 'assets/audio/music/journey_music/coast.wav';
 
 function journeyScene(folder, bounds, passage, hitPolygon =
   [[.04,0],[.96,0],[1,.09],[1,.91],[.96,1],[.04,1],[0,.91],[0,.09]]) {
@@ -1041,10 +1059,14 @@ function scenePassage(name) {
       $(document).one(':passageinit', () => window.WestcoastAudio.stop(scene.music));
       if (!scene.musicSpeaker) window.WestcoastAudio.play(scene.music, { loop: true });
     }
+    for (const sound of scene.ambient || []) {
+      const stopAmbient = window.WestcoastAudio.ambient(sound.path, sound.min, sound.max);
+      $(document).one(':passageinit', stopAmbient);
+    }
     message.hidden = true;
     let sequence = null, index = 0, hovered = null;
-    let conversation = null, review = null, puzzleOpen = false, choiceOffset = 0;
-    const busy = () => transitionBlocked() || menus.blocksGameplay() || puzzleOpen || sequence || conversation || !choices.hidden || !inventory.hidden || !help.hidden;
+    let conversation = null, review = null, puzzleOpen = false, choiceOffset = 0, bellPending = false;
+    const busy = () => transitionBlocked() || menus.blocksGameplay() || puzzleOpen || bellPending || sequence || conversation || !choices.hidden || !inventory.hidden || !help.hidden;
     const sceneExit = new Set(scene.inspectionExits || []);
     function moveItemCursor(event) {
       const rect = stage.getBoundingClientRect();
@@ -1419,8 +1441,27 @@ function scenePassage(name) {
       if (index + 1 < sequence.steps.length) show(index + 1);
       else close();
     }
+    function ringDoorbell(onReady) {
+      const path = 'assets/audio/sound/charles-house_sound/doorbell.wav';
+      let delay;
+      bellPending = true;
+      window.WestcoastAudio.play(path, {
+        onEnd: () => {
+          delay = setTimeout(() => {
+            if (!document.contains(root)) return;
+            bellPending = false;
+            onReady();
+          }, 1750);
+        }
+      });
+      $(document).one(':passageinit', () => {
+        clearTimeout(delay);
+        window.WestcoastAudio.stop(path);
+      });
+    }
     function activate(o) {
       if (!o.enabled || busy()) return;
+      window.WestcoastAudio.click();
       const action = o.action;
       const v = State.variables;
       const usingItem = Boolean(v.item);
@@ -1430,7 +1471,7 @@ function scenePassage(name) {
         if (v.houseBell === 1) {
           v.houseBell = 2;
           refreshObjects();
-          start({ steps: window.WestcoastNarrative.blocks.FJH_noAnswer.steps,
+          ringDoorbell(() => start({ steps: window.WestcoastNarrative.blocks.FJH_noAnswer.steps,
             onEnd: () => {
               endInteraction();
               setTimeout(() => {
@@ -1439,12 +1480,12 @@ function scenePassage(name) {
                   refreshObjects();
                 }
               }, 1000);
-            } });
+            } }));
         } else if (v.houseBell === 3) {
           v.houseBell = 4;
           refreshObjects();
-          start({ steps: window.WestcoastNarrative.blocks.FJH_answer.steps,
-            onEnd: () => { endInteraction(); playScenePassage('HouseTopics'); } });
+          ringDoorbell(() => start({ steps: window.WestcoastNarrative.blocks.FJH_answer.steps,
+            onEnd: () => { endInteraction(); playScenePassage('HouseTopics'); } }));
         }
       } else if (action.type === 'travel') {
         const from = root.dataset.scene;
@@ -1454,10 +1495,16 @@ function scenePassage(name) {
         if (usesBackDoor && !v.backyardUnlocked) {
           if (from === 'Cafe') playScenePassage('BackyardLocked');
           else start({ steps: storySteps("BackyardLockedInside") });
-        } else if (action.fade) {
-          transitions.fadeTo(window.WestcoastScenes[to], () => Engine.play(to), action.fade);
         } else {
-          Engine.play(to);
+          const usesFrontDoor = (from === 'Road' && to === 'Cafe') ||
+            (from === 'Cafe' && to === 'Road');
+          if (usesBackDoor) {
+            window.WestcoastAudio.play('assets/audio/sound/backyard_sound/door.wav', { restart: true });
+          } else if (usesFrontDoor) {
+            window.WestcoastAudio.play('assets/audio/sound/cafe_sound/bell.wav', { restart: true });
+          }
+          if (action.fade) transitions.fadeTo(window.WestcoastScenes[to], () => Engine.play(to), action.fade);
+          else Engine.play(to);
         }
       }
       else if (action.type === 'sequence') {

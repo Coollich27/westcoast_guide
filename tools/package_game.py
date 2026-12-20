@@ -7,6 +7,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+SOURCE_ONLY = {"assets/audio/music/journey_music/wood.wav"}
 
 
 def required_assets():
@@ -54,7 +55,7 @@ def required_assets():
 
 def package(destination):
     assets = ROOT / "assets"
-    actual = {file.relative_to(ROOT).as_posix() for file in assets.rglob("*") if file.is_file()}
+    actual = {file.relative_to(ROOT).as_posix() for file in assets.rglob("*") if file.is_file()} - SOURCE_ONLY
     # Compare exact spelled paths even when running on case-insensitive Windows.
     folded = {}
     for file in actual:
@@ -75,7 +76,10 @@ def package(destination):
         raise ValueError("game.html is missing or empty. Build the game first.")
     destination.mkdir(parents=True, exist_ok=False)
     shutil.copy2(game, destination / "index.html")
-    shutil.copytree(assets, destination / "assets")
+    for file in sorted(actual):
+        target = destination / file
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / file, target)
     print(f"Validated {len(expected)} resource paths; packaged index.html and {len(actual)} assets.")
 
 
