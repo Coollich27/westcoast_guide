@@ -675,6 +675,7 @@ function roadMotorcycle(v) {
     v.bikeBroken = true;
     const response = roadResponse("BikeBreakdown");
     if (v.mechanicProfessionKnown) response.steps = [...response.steps.slice(0, -1), ...storySteps("FJ_bikeKnown")];
+    response.soundBefore = { index: 3, path: window.WestcoastAudio.sounds.bikeFail };
     return response;
   }
   return { steps: [] };
@@ -744,7 +745,7 @@ window.WestcoastScenes = {
       x: 1200, y: 549, width: 540,
       get height() { return this.width * 1086 / 1448; },
       hitPolygon: [[.08,.75],[.14,.55],[.23,.48],[.2,.34],[.24,.24],[.29,.19],[.24,.07],[.32,.06],[.35,.17],[.44,.22],[.52,.1],[.62,.1],[.62,.19],[.56,.23],[.63,.37],[.8,.34],[.88,.29],[.94,.37],[.93,.7],[.86,.89],[.72,.92],[.63,.94],[.36,.9],[.28,.97],[.16,.98],[.09,.91]],
-      action: { type: 'travel', passage: 'JourneyHighway', fade: true }
+      action: { type: 'travel', passage: 'JourneyHighway', fade: true, sound: 'bikeStart', waitBeforeFade: true, departureSound: 'journey' }
     }]
   },
   // Coordinates use the 1920 × 1080 scene canvas and include transparent sprite margins.
@@ -775,6 +776,7 @@ window.WestcoastScenes = {
 window.WestcoastScenes.Finale.objects = window.WestcoastScenes.Road.objects;
 window.WestcoastScenes.Finale.ambient = window.WestcoastScenes.Road.ambient;
 window.WestcoastScenes.JourneyBeach.objects[0].action.fade = { out: 600, black: 100, in: 1500 };
+window.WestcoastScenes.JourneyBeach.objects[0].action.waitBeforeNavigate = true;
 window.WestcoastScenes.JourneyHighway.music = 'assets/audio/music/journey_music/coast.wav';
 window.WestcoastScenes.JourneyTown.music = 'assets/audio/music/journey_music/town.wav';
 window.WestcoastScenes.JourneyForest.music = 'assets/audio/music/journey_music/wood.mp3';
@@ -791,7 +793,7 @@ function journeyScene(folder, bounds, passage, hitPolygon =
       image: `${directory}/sign.png`,
       ...bounds,
       hitPolygon,
-      action: { type: 'travel', passage, fade: true }
+      action: { type: 'travel', passage, fade: true, sound: 'journey' }
     }]
   };
 }
@@ -1042,9 +1044,11 @@ function scenePassage(name) {
     stage.append(inventory, help, cursor);
     const menus = window.WestcoastMenus.mount(root, stage);
     const transitions = window.WestcoastTransitions;
+    const audio = window.WestcoastAudio;
     if (scene.backgrounds) transitions.preload(scene);
     const iris = scene.iris && transitions.irisIn(stage, scene.iris, W, H);
-    const transitionBlocked = () => transitions.isFading() || iris?.blocksGameplay();
+    let soundPending = false;
+    const transitionBlocked = () => soundPending || transitions.isFading() || iris?.blocksGameplay();
     $(document).one(':passageinit', () => iris?.dispose());
     if (root.dataset.scene === 'MainMenu') transitions.preload(window.WestcoastScenes.Start);
     for (const object of scene.objects || []) {
@@ -1110,7 +1114,7 @@ function scenePassage(name) {
       if (inventory.hidden) return;
       inventory.hidden = true;
       root.classList.remove('has-inventory');
-      window.WestcoastAudio.play('assets/audio/sound/general_sound/cardboard_out.mp3', { restart: true });
+      audio.play(audio.sounds.inventoryOut, { restart: true });
       if (restoreFocus) inventoryButton?.focus();
     }
     function openInventory() {
@@ -1159,7 +1163,7 @@ function scenePassage(name) {
       }
       inventory.hidden = false;
       root.classList.add('has-inventory');
-      window.WestcoastAudio.play('assets/audio/sound/general_sound/cardboard_in.mp3', { restart: true });
+      audio.play(audio.sounds.inventoryIn, { restart: true });
       tooltip.hidden = true;
       if (hovered) hovered.button.classList.remove('is-hovered');
       hovered = null;
@@ -1257,6 +1261,11 @@ function scenePassage(name) {
         ? 'assets/dialogue/bob_nocap_dialogue.png' : conversation.portrait;
       if (partner.getAttribute('src') !== path) partner.src = path;
     }
+    function leaveHouse() {
+      transitions.fadeTo(window.WestcoastScenes.Road, () => Engine.play('Road'), {
+        out: 1500, beforeNavigate: () => audio.playUntilEnd(audio.sounds.houseExit)
+      });
+    }
     refreshObjects();
     if (root.dataset.scene === 'CharlesHouse') {
       if (State.variables.houseBell === 2) {
@@ -1267,7 +1276,7 @@ function scenePassage(name) {
         setTimeout(() => {
           if (!document.contains(root)) return;
           if (State.variables.megJackGreetingPending) {
-            transitions.fadeTo(window.WestcoastScenes.Road, () => Engine.play('Road'));
+            leaveHouse();
           } else {
             playScenePassage('HouseTopics');
           }
@@ -1406,7 +1415,7 @@ function scenePassage(name) {
         if (page.terminal === 'house-exit') {
           State.variables.megJackGreetingPending = true;
           endInteraction();
-          transitions.fadeTo(window.WestcoastScenes.Road, () => Engine.play('Road'), { out: 1500 });
+          leaveHouse();
         } else if (page.terminal === 'end') {
           endInteraction();
         } else if (page.terminal === 'choices' && conversation?.topics) {
@@ -1441,8 +1450,19 @@ function scenePassage(name) {
     function forward() {
       if (transitionBlocked() || menus.blocksGameplay() || !sequence || !history.hidden) return;
       if (printer.finish()) return;
-      if (index + 1 < sequence.steps.length) show(index + 1);
-      else close();
+      if (index + 1 < sequence.steps.length) {
+        const sound = sequence.soundBefore;
+        if (sound && sound.index === index + 1 && !sequence.applied.has(index + 1)) {
+          soundPending = true;
+          next.disabled = back.disabled = true;
+          audio.playUntilEnd(sound.path).then(() => {
+            if (!document.contains(root)) return;
+            soundPending = false;
+            next.disabled = false;
+            show(sound.index);
+          });
+        } else show(index + 1);
+      } else close();
     }
     function ringDoorbell(onReady) {
       const path = 'assets/audio/sound/charles-house_sound/doorbell.wav';
@@ -1506,7 +1526,19 @@ function scenePassage(name) {
           } else if (usesFrontDoor) {
             window.WestcoastAudio.play('assets/audio/sound/cafe_sound/bell.wav', { restart: true });
           }
-          if (action.fade) transitions.fadeTo(window.WestcoastScenes[to], () => Engine.play(to), action.fade);
+          const timing = { ...action.fade };
+          if (action.sound) {
+            const path = audio.sounds[action.sound];
+            if (action.waitBeforeFade) timing.beforeFade = async () => {
+              await audio.playUntilEnd(path);
+              if (action.departureSound) audio.play(audio.sounds[action.departureSound], { restart: true });
+            };
+            else if (action.waitBeforeNavigate) {
+              const finished = audio.playUntilEnd(path);
+              timing.beforeNavigate = () => finished;
+            } else audio.play(path, { restart: true });
+          }
+          if (action.fade) transitions.fadeTo(window.WestcoastScenes[to], () => Engine.play(to), timing);
           else Engine.play(to);
         }
       }
@@ -1754,7 +1786,7 @@ function scenePassage(name) {
 <div class="scene-overlay scene-title"><<storyLabel "CafeTitle">></div>
 <<include "SceneToolbar">>
 <div class="scene-overlay scene-message">
-<<if ! $cafeSeen>><<if $kristinKnown && $cap>><<storyText "CafeArrival_11">><<elseif $kristinKnown>><<storyText "CafeArrival_10">><<elseif $cap>><<storyText "CafeArrival_01">><<else>><<storyText "CafeArrival_00">><</if>><</if>>
+
 </div>
 </div>
 <<set $cafeSeen = true>>

@@ -30,6 +30,7 @@ $menuFile = Join-Path ([IO.Path]::GetTempPath()) "westcoast-menu-$buildId.js"
 $candidate = Join-Path $projectDir ".game-$buildId.html"
 $menuBackground = Join-Path $projectDir 'assets/menu/background.png'
 $menuLogo = Join-Path $projectDir 'assets/menu/logo.png'
+$journeySound = Join-Path $projectDir 'assets/audio/sound/journey_sound/engine_sound.mp3'
 
 try {
     & python -X utf8 $compiler $narrativeDir $sourceDir $dataFile
@@ -47,6 +48,12 @@ try {
     if ([IO.File]::Exists($menuLogo)) {
         $logo = [Convert]::ToBase64String([IO.File]::ReadAllBytes($menuLogo))
         [IO.File]::AppendAllText($menuFile, "`nwindow.WestcoastMenuLogo = 'data:image/png;base64,$logo';")
+    }
+
+    # Embed the short engine recording for decoding before playback, including local file URLs.
+    if ([IO.File]::Exists($journeySound)) {
+        $sound = [Convert]::ToBase64String([IO.File]::ReadAllBytes($journeySound))
+        [IO.File]::AppendAllText($menuFile, "`nwindow.WestcoastJourneySound = '$sound';")
     }
 
     # Store alpha hit masks for the new scene sprites so local file URLs work too.

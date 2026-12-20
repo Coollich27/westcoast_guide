@@ -31,7 +31,7 @@
     if (!s.chuckOut) a.push(q(s.chuckInfo ? 'chuckRepeat' : s.fjDirected ? 'chuckDirected' : 'chuck', 'FJKChuck'));
     if (!s.cafeAsked) a.push(q('place', 'FJKPlace'));
     if (s.cafeAsked && !s.fjMotherAsked) a.push(q('mother', 'FJKMother'));
-    if (!s.fjKMet) a.push(q(s.kristinKnown ? 'meetKnown' : 'meet', 'FJKMeet'));
+    if (!s.fjKMet) a.push(q('meet', 'FJKMeet'));
     if (s.fjKMet && !s.fjPersonalDone) a.push(q(['dream','dreamMore','reaction','answerWhy'][s.fjPersonalStage || 0], 'FJKPersonal'));
     if (s.wallSeen && !s.fjPhotosAsked) a.push(q('photos', 'FJKPhotos'));
     if (s.megJackGreetingPending && !s.fjGreetingsPassed) a.push(q('greetings', 'FJKGreetings'));
@@ -43,9 +43,7 @@
   pages.KristinTopics = () => page([], topicsK());
   pages.FJKPlace = () => page(lines('place', {1:s=>s.cafeAsked=true}), kt());
   pages.FJKMother = () => page(lines('mother', {3:s=>s.fjMotherAsked=true}), kt());
-  pages.FJKMeet = () => page(lines(v().kristinKnown ? 'meetKnown' : 'meet', v().kristinKnown
-    ? {0:s=>s.fjKMet=true}
-    : {1:s=>s.kristinKnown=true,2:s=>s.fjKMet=true}), kt());
+  pages.FJKMeet = () => page(lines('meet', {1:s=>s.kristinKnown=true,2:s=>s.fjKMet=true}), kt());
   pages.FJKChuck = () => v().chuckInfo
     ? page(lines('chuckRepeat'), kt())
     : page(lines(v().fjDirected ? 'chuckDirected' : 'chuck', {0:s=>s.fjKSearch=true,3:s=>{s.chuckInfo=true;s.porridge=true;s.backyardUnlocked=true;}}), kt());
@@ -79,8 +77,7 @@
   pages.FJKEnd = () => {v().fjPersonalDone=true;return page([],topicsK());};
   function whyK() {
     const a=[];
-    if (!v().fjKSearch) a.push(q('lie','FJKLie'));
-    a.push(q(v().fjKSearch?'vagueKnown':'vague','FJKVague'),q('inheritance','FJKInheritance'),q('truth','FJKTruth'),q('decline','FJKEnd'),leaveK());
+    a.push(q('inheritance','FJKInheritance'),q('truth','FJKTruth'),q('decline','FJKEnd'),leaveK());
     return a;
   }
   pages.FJKWhy = () => v().fjPersonalDone ? page([], topicsK()) : page(lines('why',{0:s=>s.fjPersonalStage=3}),whyK());
@@ -100,7 +97,12 @@
     a.push(leaveI());return a;
   }
   pages.MechanicTopics = () => page([],topicsI());
-  pages.MechanicTalk = () => page(lines(v().fjIVisited?'iAgain':'iHello',{0:s=>s.fjIVisited=true}),topicsI());
+  pages.MechanicTalk = () => {
+    const s = v();
+    if (s.fjIVisited) return page(lines('iAgain'), topicsI());
+    s.fjIVisited = true;
+    return page([], !s.chuckOut ? [q('iChuck','FJIChuck'), leaveI()] : topicsI());
+  };
   pages.FJIMeet = () => page(lines(v().fjIName?'iMeetKnown':'iMeet',v().fjIName
     ? {0:s=>s.mechanicGreeted=true}
     : {1:s=>s.fjIName=true,3:s=>s.mechanicGreeted=true}),it());
@@ -134,14 +136,15 @@
   pages.FJHWrong = () => house('wrong', [hq('Crazy', 'Crazy'), hq('Yes', 'Yes'), hq('NotQuite', 'NotQuite'), hq('Father', 'Father')]);
   pages.FJHSearch = () => house('search', [next('FJHSearchCharles')], {1:s=>{s.fjJackKnown=true;s.fjMegKnown=true;}});
   pages.FJHCrazy = () => house('crazy', [hq('Charles', 'Charles'), hq('Nickname', 'Nickname')]);
-  pages.FJHYes = () => house('yes', [next('FJHAskWhere')]);
+  pages.FJHYes = () => house('yes', [next('FJHArrivalExplanation')]);
+  pages.FJHArrivalExplanation = () => house('arrivalExplanation', [next('FJHAskWhere')]);
   pages.FJHNotQuite = () => house('notQuite', [next('FJHAskHistory')]);
   pages.FJHFather = () => house('father', hWhere());
-  pages.FJHCharles = () => house('charles', [next('FJHAskWhere')]);
+  pages.FJHCharles = () => house('charles', [next('FJHArrivalExplanation')]);
   pages.FJHSearchCharles = () => house('searchCharles', [next('FJHAskHistory')]);
   pages.FJHNickname = () => house('nickname', [next('FJHHistory')]);
   pages.FJHAskHistory = () => house('askHistory', [next('FJHHistory')]);
-  pages.FJHHistory = () => house('history', [next('FJHLocation')]);
+  pages.FJHHistory = () => house('history', [next('FJHAskWhere')]);
   pages.FJHAskWhere = () => house('askWhere', [next('FJHLocation')]);
   pages.FJHLocation = () => house('location', [hq('Directions', 'Directions'), hq('Map', 'Map')]);
   pages.FJHDirections = () => house('directions', hFarewell());
@@ -183,24 +186,27 @@
   const bob = block => window.WestcoastNarrative.blocks['FJB_' + block].steps.map(step => ({...step}));
   function bobTopics() {
     const s = v(), options = [];
-    if (!s.chuckInfo && !s.chuckMet && !s.fjBobChuckAsked) options.push(q('bChuck','FJBChuck'));
+    if (!s.chuckInfo && !s.chuckMet) options.push(q('bChuck','FJBChuck'));
     options.push(q(s.capOriginKnown ? 'bCapRepeat' : 'bCap', s.capOriginKnown ? 'FJBCapRepeat' : 'FJBCap'));
-    if (s.capOriginKnown && s.card && s.cardSigned && !s.cap) options.push(q('bTrade','FJBTrade'));
+    if (s.chuckFirstDone && s.capOriginKnown && s.card && s.cardSigned && !s.cap) options.push(q('bTrade','FJBTrade'));
     options.push(q('bLeave','Cafe','leave'));
     return options;
   }
   pages.PatronOneTalk = () => page([], bobTopics());
-  pages.PatronOne = () => v().item === 'card' && v().card && v().capOriginKnown && v().cardSigned && !v().cap
+  pages.PatronOne = () => v().item === 'card' && v().card && v().chuckFirstDone && v().capOriginKnown && v().cardSigned && !v().cap
     ? {redirect:'PatronOneTrade'} : v().item === 'card' && !v().cardSigned
       ? {...page(bob('unsignedCard')),terminal:'end'} : page(lines('wrong'), [q('bLeave','Cafe','leave')]);
   pages.PatronOneTrade = () => pages.FJBTrade();
   pages.FJBChuck = () => {
     const known = Boolean(v().kristinKnown);
     const steps = bob('chuck');
-    if (!known) steps.push(...bob('kristinWho'));
+    steps.at(-1).onEnter = () => {v().fjBobChuckAsked=true;v().fjDirected=true;};
+    if (!known) {
+      const explanation = bob('kristinWho');
+      explanation.at(-1).onEnter = () => {v().kristinKnown=true;};
+      steps.push(...explanation);
+    }
     steps.push(...bob('chuckEnd'));
-    steps[4].onEnter = () => {v().fjBobChuckAsked=true;v().fjDirected=true;};
-    if (!known) steps[6].onEnter = () => {v().kristinKnown=true;};
     return page(steps, [next('PatronOneTalk')]);
   };
   pages.FJBCap = () => page(bob('cap'), [q('bYes','FJBYes'),q('bWhy','FJBWhy')]);
@@ -209,16 +215,19 @@
   pages.FJBCapEnd = () => {
     const known = Boolean(v().kristinKnown);
     const steps = bob('capEnd');
-    if (!known) steps.splice(5, 0, ...bob('waitressName'));
     steps[4].onEnter = () => {v().fjBobName=true;};
-    if (!known) steps[5].onEnter = () => {v().kristinKnown=true;};
+    if (!known) {
+      const explanation = bob('waitressName');
+      explanation.at(-1).onEnter = () => {v().kristinKnown=true;};
+      steps.splice(5, 0, ...explanation);
+    }
     steps.at(-1).onEnter = () => {v().patronOneGreeted=true;v().capOriginKnown=true;};
     return page(steps, [next('PatronOneTalk')]);
   };
   pages.FJBCapRepeat = () => page(bob('capRepeat'), [next('PatronOneTalk')]);
   pages.FJBTrade = () => {
     const s = v();
-    if (!s.card || !s.cardSigned || !s.capOriginKnown || s.cap) return page([],bobTopics());
+    if (!s.chuckFirstDone || !s.card || !s.cardSigned || !s.capOriginKnown || s.cap) return page([],bobTopics());
     const steps = bob('trade');
     steps[9].onEnter = () => {s.card=false;s.cardSigned=false;s.cap=true;s.item='';};
     return {...page(steps),terminal:'end'};
@@ -241,9 +250,15 @@
   pages.FJChuckNotice = () => ({...chuck('Notice'),choices:[q('chuckHarvey','FJChuckHarvey'),q('chuckDeny','FJChuckDeny')]});
   pages.FJChuckHeyNotice = () => ({...chuck('HeyNotice'),choices:[q('chuckHarvey','FJChuckHarvey'),q('chuckDeny','FJChuckDeny')]});
   const finishChuck = s => {s.chuckMet=true;s.chuckFirstDone=true;};
-  pages.FJChuckHarvey = () => ({...chuck('Harvey',{14:finishChuck}),terminal:'end'});
-  pages.FJChuckDeny = () => ({...chuck('Deny',{11:finishChuck}),terminal:'end'});
-  pages.FJChuckAgain = () => ({...chuck('Again'),terminal:'end'});
+  const chuckRepeatChoices = () => [q('chuckAgain','FJChuckAgain'),q('chuckLeave','Backyard','leave')];
+  function finishFirstChuck(block) {
+    const result = chuck(block);
+    result.steps.at(-1).onEnter = () => finishChuck(v());
+    return {...result, choices: chuckRepeatChoices()};
+  }
+  pages.FJChuckHarvey = () => finishFirstChuck('Harvey');
+  pages.FJChuckDeny = () => finishFirstChuck('Deny');
+  pages.FJChuckAgain = () => ({...chuck('Again'), choices: chuckRepeatChoices()});
   pages.Chuck = () => {
     const s=v();
     if (!s.chuckMet) return s.item ? {...page(window.WestcoastNarrative.blocks.Chuck_1.steps),terminal:'end'} : {redirect:'ChuckFirst'};
@@ -256,7 +271,7 @@
     if (s.item==='wallet'&&!s.attemptOver) return {...page(window.WestcoastNarrative.blocks.ChuckWallet.steps),terminal:'end'};
     if (s.item) return {...page(window.WestcoastNarrative.blocks.Chuck_8.steps),terminal:'end'};
     if (s.attemptOver) return {...chuck(s.bikeBroken?'AfterBike':'After'),terminal:'end'};
-    return page([], [q('chuckAgain','FJChuckAgain'),q('chuckLeave','Backyard','leave')]);
+    return page([], chuckRepeatChoices());
   };
   const finale = (block, events = {}) => lines('final' + block, events);
   const fq = (id, target) => q('final' + id, 'FJFinal' + target);

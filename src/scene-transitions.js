@@ -55,9 +55,11 @@
     const cover = shield(document.body, 'scene-fade-cover');
     const ready = preload(scene);
     try {
+      if (timing.beforeFade) await timing.beforeFade();
       await cover.node.animate([{ opacity: 0 }, { opacity: 1 }],
         { duration: timing.out, easing: 'ease-in-out', fill: 'forwards' }).finished;
       await ready;
+      if (timing.beforeNavigate) await timing.beforeNavigate();
       navigate();
       await new Promise(resolve => setTimeout(resolve, timing.black));
       await cover.node.animate([{ opacity: 1 }, { opacity: 0 }],
