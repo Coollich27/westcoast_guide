@@ -695,6 +695,7 @@ window.WestcoastScenes = {
   },
   Cafe: {
     background: 'assets/cafe/background_cafe.png',
+    music: 'assets/audio/music/cafe_music/cafe.mp3',
     backgrounds: { flag: 'cap', active: 'assets/cafe/backgorund_cafe_nobob.png' },
     inspectionExits: ['Cafe', 'CafeLook', 'CafeTalk'],
     objects: [
@@ -722,7 +723,7 @@ window.WestcoastScenes = {
       sceneObject('backyard', 'cafe', () => label("BackyardObject_cafe_1"), 'travel', 'Cafe', 618, 345, 265, 488, 'cafe-door.png')
     ]
   },
-  MainMenu: {},
+  MainMenu: { music: 'assets/audio/music/menu_music/menu.mp3' },
   Start: {
     background: 'assets/start/background.png',
     iris: { x: 1470, y: 751.5, radius: 315, duration: 1750 },
@@ -752,7 +753,8 @@ window.WestcoastScenes = {
   Finale: {
     background: 'assets/road/background_road.png',
     entry: 'FinaleLines', nextScene: 'Epilogue',
-    music: 'assets/audio/music/epilogue_music/chuck_Last.mp3'
+    music: 'assets/audio/music/epilogue_music/chuck_Last.mp3',
+    musicSpeaker: 'Чак'
   },
   Epilogue: { background: 'assets/story/epilogue.png', entry: 'EpilogueText', nextScene: 'EndScreen' },
   EndScreen: {}
@@ -1035,7 +1037,10 @@ function scenePassage(name) {
       () => setup.textSpeed.get()
     );
     $(document).one(':passageinit', () => printer.finish());
-    if (scene.music) $(document).one(':passageinit', () => window.WestcoastAudio.stop(scene.music));
+    if (scene.music) {
+      $(document).one(':passageinit', () => window.WestcoastAudio.stop(scene.music));
+      if (!scene.musicSpeaker) window.WestcoastAudio.play(scene.music, { loop: true });
+    }
     message.hidden = true;
     let sequence = null, index = 0, hovered = null;
     let conversation = null, review = null, puzzleOpen = false, choiceOffset = 0;
@@ -1194,7 +1199,7 @@ function scenePassage(name) {
       back.disabled = i === 0;
       message.hidden = false;
       root.classList.add('has-dialogue');
-      if (firstView && scene.music && step.speaker === 'Чак') {
+      if (firstView && scene.music && scene.musicSpeaker && step.speaker === scene.musicSpeaker) {
         window.WestcoastAudio.play(scene.music, { loop: true });
       }
       tooltip.hidden = true;
