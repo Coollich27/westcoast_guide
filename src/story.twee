@@ -749,7 +749,11 @@ window.WestcoastScenes = {
       visible: v => v.houseBell === 1 || v.houseBell === 3,
       action: { type: 'house-bell' } }]
   },
-  Finale: { background: 'assets/road/background_road.png', entry: 'FinaleLines', nextScene: 'Epilogue' },
+  Finale: {
+    background: 'assets/road/background_road.png',
+    entry: 'FinaleLines', nextScene: 'Epilogue',
+    music: 'assets/audio/music/epilogue_music/chuck_Last.mp3'
+  },
   Epilogue: { background: 'assets/story/epilogue.png', entry: 'EpilogueText', nextScene: 'EndScreen' },
   EndScreen: {}
 };
@@ -1031,6 +1035,7 @@ function scenePassage(name) {
       () => setup.textSpeed.get()
     );
     $(document).one(':passageinit', () => printer.finish());
+    if (scene.music) $(document).one(':passageinit', () => window.WestcoastAudio.stop(scene.music));
     message.hidden = true;
     let sequence = null, index = 0, hovered = null;
     let conversation = null, review = null, puzzleOpen = false, choiceOffset = 0;
@@ -1189,6 +1194,9 @@ function scenePassage(name) {
       back.disabled = i === 0;
       message.hidden = false;
       root.classList.add('has-dialogue');
+      if (firstView && scene.music && step.speaker === 'Чак') {
+        window.WestcoastAudio.play(scene.music, { loop: true });
+      }
       tooltip.hidden = true;
       if (hovered) hovered.button.classList.remove('is-hovered');
       hovered = null;

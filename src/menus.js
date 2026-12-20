@@ -4,7 +4,7 @@
   const volumeFields = [
     ['master', 'Общая громкость'],
     ['music', 'Громкость музыки'],
-    ['effects', 'Громкость звуков']
+    ['effects', 'Громкость аудиоэффектов']
   ];
   const clamp = value => Math.max(0, Math.min(100, Math.round(value)));
   const volumes = { master: 100, music: 100, effects: 100 };
@@ -42,6 +42,7 @@
       } catch (_) {
         // Still apply the change for this run.
       }
+      window.WestcoastAudio?.updateVolumes();
     },
     effective: () => ({
       music: (volumes.master / 100) * (volumes.music / 100),
