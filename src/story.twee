@@ -1107,8 +1107,10 @@ function scenePassage(name) {
       });
     }
     function closeInventory(restoreFocus = true) {
+      if (inventory.hidden) return;
       inventory.hidden = true;
       root.classList.remove('has-inventory');
+      window.WestcoastAudio.play('assets/audio/sound/general_sound/cardboard_out.mp3', { restart: true });
       if (restoreFocus) inventoryButton?.focus();
     }
     function openInventory() {
@@ -1157,6 +1159,7 @@ function scenePassage(name) {
       }
       inventory.hidden = false;
       root.classList.add('has-inventory');
+      window.WestcoastAudio.play('assets/audio/sound/general_sound/cardboard_in.mp3', { restart: true });
       tooltip.hidden = true;
       if (hovered) hovered.button.classList.remove('is-hovered');
       hovered = null;

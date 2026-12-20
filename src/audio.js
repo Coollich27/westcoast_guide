@@ -89,6 +89,7 @@
   // Capture UI buttons before their handlers close menus or change scenes.
   document.addEventListener('click', event => {
     const button = event.target.closest?.('.game-scene button:not(.scene-object)');
+    if (button?.matches('.scene-inventory, .inventory-overlay:not(.controls-help) .inventory-close')) return;
     if (button && !button.disabled && !button.closest('[inert]')) click();
   }, true);
 
