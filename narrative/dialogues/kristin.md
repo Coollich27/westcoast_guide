@@ -4,7 +4,7 @@
 
 ## FJ_kHello
 
-Официантка: Добро пожаловать у Фло, чем я могу вам помочь?
+Официантка: Добро пожаловать в кафе «У Фло»! Чем я могу вам помочь?
 
 ## FJ_kAgain
 
@@ -312,12 +312,12 @@
 
 ## FJ_bikeKnown
 
-Майкл: Черт, вот и всё. Доехался. Но, может быть, Игорь сможет помочь?
+Майкл: Чёрт, вот и всё. Доехался. Но, может быть, Игорь сможет помочь?
 
 @option FJO_leave: Уйти
 @option FJO_next: Продолжить
 @option FJO_chuck: Вы знаете, где найти Чака Никклза?
-@option FJO_chuckDirected: Мне сказали, вы знаете, где найти Чака Никклза
+@option FJO_chuckDirected: Мне сказали, вы знаете, где найти Чака Никклза.
 @option FJO_chuckRepeat: Напомните, как его выманить?
 @option FJO_place: Давно это кафе здесь стоит?
 @option FJO_mother: Значит, Фло — ваша мать?
@@ -327,26 +327,26 @@
 @option FJO_reaction: Жалеешь, что вернулась?
 @option FJO_answerWhy: Ответить на вопрос о приезде
 @option FJO_photos: Что это за фотографии на стене?
-@option FJO_greetings: Мэг и Джек передают тебе привет
+@option FJO_greetings: Мэг и Джек передают тебе привет.
 @option FJO_menu: Что у вас есть в меню?
 @option FJO_steak: Можно купить стейк с перечным соусом?
 @option FJO_mechanic: Где здесь найти механика?
 @option FJO_mechanicKnown: Игорь ещё здесь?
-@option FJO_buy: Беру
-@option FJO_changedMind: Пока передумал
+@option FJO_buy: Беру.
+@option FJO_changedMind: Пока передумал.
 @option FJO_whatHappened: И что случилось?
-@option FJO_dontPry: Не буду лезть
+@option FJO_dontPry: Не буду лезть.
 @option FJO_regret: Жалеешь?
-@option FJO_sympathy: Непросто тебе пришлось
-@option FJO_endPersonal: Не буду больше об этом
-@option FJO_lie: Просто проездом
-@option FJO_vague: Ищу одного человека. Личное дело
-@option FJO_vagueKnown: Нужно кое-что выяснить у Чака. Подробности пока оставлю при себе
-@option FJO_inheritance: Разбираюсь с наследством отца
-@option FJO_truth: Приехал из-за наследства: отец велел разыскать Чака
-@option FJO_decline: Не хочу об этом
+@option FJO_sympathy: Непросто тебе пришлось.
+@option FJO_endPersonal: Не буду больше об этом.
+@option FJO_lie: Просто проездом.
+@option FJO_vague: Ищу одного человека. Личное дело.
+@option FJO_vagueKnown: Нужно кое-что выяснить у Чака. Подробности пока оставлю при себе.
+@option FJO_inheritance: Разбираюсь с наследством отца.
+@option FJO_truth: Приехал из-за наследства: отец велел разыскать Чака.
+@option FJO_decline: Не хочу об этом.
 @option FJO_iMeet: Майкл. А вас как зовут?
-@option FJO_iMeetKnown: Вы Игорь? Я Майкл
+@option FJO_iMeetKnown: Вы Игорь? Я Майкл.
 @option FJO_origin: А откуда здесь русский?
 @option FJO_workResume: И чем именно вы здесь занимаетесь?
 @option FJO_work: И чем именно?
@@ -354,6 +354,6 @@
 @option FJO_iChuck: Извините, вы знаете Чака Никклза?
 @option FJO_help: Поможете с мотоциклом?
 @option FJO_reminder: Так что мне делать с байком?
-@option FJO_walletFull: Набитый деньгами кошелек
-@option FJO_walletLess: Чуть менее набитый деньгами кошелек
-@option FJO_walletEmpty: Пустой Кошелек
+@option FJO_walletFull: Набитый деньгами кошелёк
+@option FJO_walletLess: Чуть менее набитый деньгами кошелёк
+@option FJO_walletEmpty: Пустой кошелёк
